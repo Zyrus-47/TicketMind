@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Pure Neutral Dark Palette (Zero Blue Tint) */
+  --background: #0D0D0D;
+  --bg-primary: #0D0D0D;
+  --bg-surface: #171717;
+  --bg-elevated: #212121;
+  --bg-hover: #1F1F1F;
+  --bg-hover-strong: #262626;
+  --bg-button-secondary: #2F2F2F;
+  --bg-button-primary: #FFFFFF;
+  --text-button-primary: #0D0D0D;
+
+  /* Neutral Borders */
+  --border-subtle: #2A2A2A;
+  --border-strong: #3D3D3D;
+
+  /* Neutral Typography */
+  --text-primary: #ECECEC;
+  --text-secondary: #9B9B9B;
+  --text-muted: #6E6E6E;
+
+  /* Muted Semantic Status Tokens */
+  --status-danger-text: #E07A7A;
+  --status-danger-bg: #221515;
+  --status-danger-border: #3B2323;
+
+  --status-warn-text: #D4A65A;
+  --status-warn-bg: #211C13;
+  --status-warn-border: #392F1E;
+
+  --status-success-text: #7DB38A;
+  --status-success-bg: #141F17;
+  --status-success-border: #223627;
+
+  /* Spacing & Radii Tokens */
+  --radius-card: 8px;
+  --radius-btn: 6px;
+
+  /* Motion Tokens */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 300ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  a {
+    transition-property: background-color, border-color, color, opacity, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  a:focus-visible {
+    outline: 1px solid var(--text-primary);
+    outline-offset: 1px;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Allowed looping animations: pulsing agent status dot & streaming text cursor */
+@keyframes agentPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes cursorBlink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes geminiRingSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes checkStrokeDraw {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.gemini-ring-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 1.5px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.gemini-ring-btn::before {
+  content: '';
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(
+    from 0deg,
+    #4285f4,
+    #9b72cb,
+    #d96570,
+    #f2a65a,
+    #34a853,
+    #4285f4
+  );
+  animation: geminiRingSpin 3.2s linear infinite !important;
+  animation-duration: 3.2s !important;
+  animation-iteration-count: infinite !important;
+  z-index: -1;
+}
+
+.animate-check-draw {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: checkStrokeDraw 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+}
+
+.animate-agent-dot {
+  animation: agentPulse 1.2s var(--ease-standard) infinite;
+}
+
+.animate-stream-cursor {
+  animation: cursorBlink 0.9s var(--ease-standard) infinite;
+}
+
+.animate-skeleton {
+  animation: skeletonPulse 1.4s var(--ease-standard) infinite;
+}
+
+/* Pure Neutral Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
