@@ -2,9 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
+  Bot,
   ChevronDown,
   ChevronUp,
+  MessageSquare,
+  MoreHorizontal,
   Plus,
+  RotateCcw,
+  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -64,6 +69,17 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
   const addSideRecipient = useOpsStore((s) => s.addSideRecipient);
   const removeSideRecipient = useOpsStore((s) => s.removeSideRecipient);
   const sendMessage = useOpsStore((s) => s.sendMessage);
+  const replayAgents = useOpsStore((s) => s.replayAgents);
+  const paneStatuses = useOpsStore((s) => s.paneStatuses);
+
+  // Mobile / Narrow screen tab selector (< lg)
+  const [mobileViewTab, setMobileViewTab] = useState<'agents' | 'case' | 'both'>('agents');
+  const [mobileActionsOpen, setMobileActionsOpen] = useState<boolean>(false);
+
+  const isAnyAgentStreaming =
+    paneStatuses.context === 'running' ||
+    paneStatuses.routing === 'running' ||
+    paneStatuses.sla === 'running';
 
   // Trigger simulated staggered parallel agent streaming
   useAgentOrchestrator(ticketId, runNonce);
@@ -150,26 +166,28 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
       className="flex-1 h-full w-full bg-app flex flex-col overflow-hidden"
     >
       {/* TOP BAR */}
-      <header className="h-12 px-4 border-b border-subtle bg-surface flex items-center justify-between gap-3 shrink-0">
-        {/* Left: Back button, Ticket ID, Status Pill, Replay Button */}
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="min-h-12 py-1.5 px-3 sm:px-4 border-b border-subtle bg-surface flex items-center justify-between gap-2 shrink-0">
+        {/* Left: Back button, Ticket ID, Status Pill, AI Action Button */}
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => selectTicket(null)}
-            className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium inline-flex items-center gap-1.5"
+            className="px-2 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium inline-flex items-center gap-1 shrink-0"
           >
             <ArrowLeft
               size={THEME_TOKENS.icon.size}
               strokeWidth={THEME_TOKENS.icon.strokeWidth}
             />
-            <span>Back</span>
+            <span className="hidden xs:inline">Back</span>
           </button>
 
-          <span className="text-xs font-semibold text-primary tabular-nums">
+          <span className="text-xs font-semibold text-primary tabular-nums shrink-0">
             {ticket.id}
           </span>
 
-          <StatusPill status={ticket.status} />
+          <div className="hidden xs:block">
+            <StatusPill status={ticket.status} />
+          </div>
 
           {role !== 'requester' && (
             <button
@@ -178,18 +196,29 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
                 setAiResolvedState(false);
                 setActiveModal('ai_action');
               }}
-              className="gemini-ring-btn"
+              className="gemini-ring-btn shrink-0"
             >
-              <span className="px-3.5 py-1 rounded-full bg-surface hover:bg-hover text-primary text-xs font-medium inline-flex items-center">
-                AI Action
+              <span className="px-2.5 sm:px-3.5 py-1 rounded-full bg-surface hover:bg-hover text-primary text-xs font-medium inline-flex items-center gap-1">
+                <span>AI Action</span>
               </span>
             </button>
           )}
         </div>
 
-        {/* Right: Role Selector + Role-Specific Action Buttons */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-btn bg-app border border-subtle text-xs text-secondary mr-1">
+        {/* Right: Replay Button, Role Selector + Role Actions */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Replay Streams Button */}
+          <button
+            type="button"
+            onClick={replayAgents}
+            title="Replay agent streams"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-btn bg-btn hover:bg-hover-strong text-secondary hover:text-primary border border-subtle flex items-center justify-center shrink-0"
+          >
+            <RotateCcw size={13} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+          </button>
+
+          {/* Role selector dropdown */}
+          <div className="inline-flex items-center gap-1 px-2 py-1 rounded-btn bg-app border border-subtle text-xs text-secondary">
             <User size={13} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
             <label htmlFor="workspace-role-select" className="sr-only">
               Active role
@@ -198,7 +227,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
               id="workspace-role-select"
               value={role}
               onChange={(e) => setRole(e.target.value as RoleId)}
-              className="bg-transparent text-primary font-medium focus:outline-none cursor-pointer"
+              className="bg-transparent text-primary text-xs font-medium focus:outline-none cursor-pointer max-w-[85px] sm:max-w-none truncate"
             >
               {(Object.keys(ROLE_META) as RoleId[]).map((rKey) => (
                 <option key={rKey} value={rKey} className="bg-elevated text-primary">
@@ -208,66 +237,221 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
             </select>
           </div>
 
-          {role === 'escalation_manager' && (
-            <>
-              <button
-                type="button"
-                onClick={() => takeOverTicket(ticket.id)}
-                className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
-              >
-                Take over
-              </button>
-              <button
-                type="button"
-                onClick={() => deEscalateTicket(ticket.id)}
-                className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
-              >
-                De-escalate
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('resolve')}
-                className="px-2.5 py-1 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium"
-              >
-                Resolve
-              </button>
-            </>
-          )}
+          {/* Desktop Role Buttons (sm+) */}
+          <div className="hidden sm:flex items-center gap-1.5">
+            {role === 'escalation_manager' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => takeOverTicket(ticket.id)}
+                  className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
+                >
+                  Take over
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deEscalateTicket(ticket.id)}
+                  className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
+                >
+                  De-escalate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal('resolve')}
+                  className="px-2.5 py-1 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium"
+                >
+                  Resolve
+                </button>
+              </>
+            )}
 
-          {(role === 'agent' || role === 'lead') && (
-            <>
+            {(role === 'agent' || role === 'lead') && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openModal('reassign')}
+                  className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
+                >
+                  Reassign
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal('transfer')}
+                  className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
+                >
+                  Transfer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal('escalate')}
+                  className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
+                >
+                  Escalate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openModal('resolve')}
+                  className="px-2.5 py-1 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium"
+                >
+                  Resolve
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Mobile Actions Dropdown (< sm) */}
+          {role !== 'requester' && (
+            <div className="relative sm:hidden">
               <button
                 type="button"
-                onClick={() => openModal('reassign')}
-                className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
+                onClick={() => setMobileActionsOpen((o) => !o)}
+                className="w-7 h-7 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle flex items-center justify-center"
+                title="More actions"
               >
-                Reassign
+                <MoreHorizontal size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
               </button>
-              <button
-                type="button"
-                onClick={() => openModal('transfer')}
-                className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
-              >
-                Transfer
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('escalate')}
-                className="px-2.5 py-1 rounded-btn bg-btn hover:bg-hover-strong text-primary border border-subtle text-xs font-medium"
-              >
-                Escalate
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('resolve')}
-                className="px-2.5 py-1 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium"
-              >
-                Resolve
-              </button>
-            </>
+
+              <AnimatePresence>
+                {mobileActionsOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    transition={MOTION_TRANSITIONS.micro}
+                    className="absolute right-0 top-8 z-40 w-40 rounded-card bg-elevated border border-strong p-1 space-y-0.5 shadow-lg"
+                  >
+                    {role === 'escalation_manager' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            takeOverTicket(ticket.id);
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          Take over
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deEscalateTicket(ticket.id);
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          De-escalate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openModal('resolve');
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          Resolve
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openModal('reassign');
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          Reassign
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openModal('transfer');
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          Transfer
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openModal('escalate');
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          Escalate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openModal('resolve');
+                            setMobileActionsOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-btn text-left text-xs text-primary hover:bg-hover"
+                        >
+                          Resolve
+                        </button>
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           )}
         </div>
       </header>
+
+      {/* MOBILE SEGMENTED CONTROL (< lg) */}
+      {role !== 'requester' && (
+        <div className="lg:hidden px-3 pt-2 pb-0 shrink-0">
+          <div className="p-1 rounded-card bg-surface border border-subtle flex items-center justify-between gap-1">
+            <button
+              type="button"
+              onClick={() => setMobileViewTab('agents')}
+              className={`flex-1 py-1.5 px-2 rounded-btn text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                mobileViewTab === 'agents'
+                  ? 'bg-hover-strong text-primary border border-subtle shadow-sm'
+                  : 'text-secondary hover:text-primary'
+              }`}
+            >
+              <Bot size={13} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+              <span>AI Copilots (3)</span>
+              {isAnyAgentStreaming && (
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-agent-dot shrink-0" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileViewTab('case')}
+              className={`flex-1 py-1.5 px-2 rounded-btn text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                mobileViewTab === 'case'
+                  ? 'bg-hover-strong text-primary border border-subtle shadow-sm'
+                  : 'text-secondary hover:text-primary'
+              }`}
+            >
+              <MessageSquare size={13} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+              <span>Case & Chat</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileViewTab('both')}
+              className={`py-1.5 px-2.5 rounded-btn text-xs font-medium transition-colors ${
+                mobileViewTab === 'both'
+                  ? 'bg-hover-strong text-primary border border-subtle shadow-sm'
+                  : 'text-secondary hover:text-primary'
+              }`}
+            >
+              <span>All</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* MAIN SPLIT BODY: 4 Segmented Windows with Clear Borders & Gap */}
       <motion.div
@@ -278,10 +462,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
       >
         {/* WINDOW 1 (LEFT 30%): THE TICKET WINDOW */}
         <div
-          className={`flex flex-col min-h-0 rounded-card bg-surface border border-strong overflow-hidden ${role === 'requester'
-            ? 'w-full max-w-3xl mx-auto'
-            : 'w-full lg:w-[30%] lg:shrink-0'
-            }`}
+          className={`flex flex-col min-h-0 rounded-card bg-surface border border-strong overflow-hidden ${
+            role === 'requester'
+              ? 'w-full max-w-3xl mx-auto'
+              : 'w-full lg:w-[30%] lg:shrink-0'
+          } ${
+            role !== 'requester' && mobileViewTab === 'agents' ? 'hidden lg:flex' : 'flex'
+          }`}
         >
           {/* Left Window Header Bar */}
           <div className="h-[38px] px-4 border-b border-subtle bg-elevated flex items-center justify-between shrink-0">
@@ -737,7 +924,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
 
         {/* RIGHT SECTION: 70% width (Hidden for Agency Requester) */}
         {role !== 'requester' && (
-          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          <div
+            className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden ${
+              mobileViewTab === 'case' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
             <AgentPanes
               ticketId={ticket.id}
               onOpenOverrideModal={() => openModal('override')}
@@ -966,7 +1157,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
               className="absolute inset-0 bg-app/75 backdrop-blur-md"
             />
 
-            {/* Larger Portrait AI Action Card (max-w-[420px] min-h-[540px]) */}
+            {/* Larger Portrait AI Action Card (max-w-[420px] responsive height) */}
             <motion.div
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -974,7 +1165,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
               transition={MOTION_TRANSITIONS.layout}
               role="dialog"
               aria-modal="true"
-              className="relative z-10 w-full max-w-[420px] min-h-[540px] rounded-card bg-elevated border border-strong p-6 flex flex-col justify-between gap-5"
+              className="relative z-10 w-full max-w-[420px] max-h-[92dvh] min-h-[460px] sm:min-h-[540px] rounded-card bg-elevated border border-strong p-4 sm:p-6 flex flex-col justify-between gap-4 overflow-y-auto"
             >
               {aiResolvedState ? (
                 <div className="flex-1 flex flex-col justify-between">
@@ -1028,7 +1219,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
                   </div>
 
                   {/* Top-Aligned Streaming 50-60 Word Summary (starts from top, not middle) */}
-                  <div className="flex-1 p-4 rounded-card bg-app border border-subtle flex flex-col justify-start items-start overflow-y-auto">
+                  <div className="flex-1 min-h-[140px] sm:min-h-[180px] p-3 sm:p-4 rounded-card bg-app border border-subtle flex flex-col justify-start items-start overflow-y-auto">
                     {isAiThinking && aiThinkingLabel ? (
                       <div className="w-full space-y-3">
                         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-btn bg-surface border border-subtle text-[11px] text-secondary">
@@ -1048,11 +1239,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
                   </div>
 
                   {/* Bottom Buttons: Manual action & Proceed */}
-                  <div className="flex items-center gap-2.5 pt-1">
+                  <div className="flex items-center gap-2 sm:gap-2.5 pt-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => setActiveModal('none')}
-                      className="flex-1 py-2.5 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium"
+                      className="flex-1 py-2 sm:py-2.5 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium"
                     >
                       Manual action
                     </button>
@@ -1066,7 +1257,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
                           setActiveModal('none');
                         }, 3400);
                       }}
-                      className="flex-1 py-2.5 rounded-btn bg-btn-primary text-btn-primary-text hover:opacity-90 text-xs font-medium"
+                      className="flex-1 py-2 sm:py-2.5 rounded-btn bg-btn-primary text-btn-primary-text hover:opacity-90 text-xs font-medium"
                     >
                       Proceed
                     </button>

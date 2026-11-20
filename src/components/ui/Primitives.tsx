@@ -143,7 +143,7 @@ export const ModalShell: React.FC<{
             transition={MOTION_TRANSITIONS.layout}
             role="dialog"
             aria-modal="true"
-            className="relative z-10 w-full max-w-md rounded-card bg-elevated border border-subtle p-5 space-y-4"
+            className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-card bg-elevated border border-subtle p-4 sm:p-5 space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -174,7 +174,7 @@ export const ToastStack: React.FC<{
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }> = ({ toasts, onDismiss }) => (
-  <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+  <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 left-3 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none">
     <AnimatePresence>
       {toasts.map((toast) => (
         <motion.div

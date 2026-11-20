@@ -26,7 +26,7 @@ export const App: React.FC = () => {
   }, [toggleSidebar]);
 
   return (
-    <div className="min-h-screen h-screen w-screen overflow-hidden flex bg-app text-primary">
+    <div className="min-h-[100dvh] h-[100dvh] w-full max-w-[100vw] overflow-hidden flex bg-app text-primary">
       {/* Collapsed / Retractable Rail */}
       <SidebarRail />
 

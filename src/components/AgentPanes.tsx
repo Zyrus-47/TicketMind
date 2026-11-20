@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Flag,
   Link2,
+  RotateCcw,
   Tag,
 } from 'lucide-react';
 import {
@@ -67,6 +68,7 @@ export const AgentPanes: React.FC<AgentPanesProps> = ({
   const acceptRouting = useOpsStore((s) => s.acceptRouting);
   const unassignTicket = useOpsStore((s) => s.unassignTicket);
   const setPendingTicket = useOpsStore((s) => s.setPendingTicket);
+  const replayAgents = useOpsStore((s) => s.replayAgents);
 
   // Collapsible states for each pane
   const [collapsed, setCollapsed] = useState<{
@@ -79,8 +81,8 @@ export const AgentPanes: React.FC<AgentPanesProps> = ({
     sla: false,
   });
 
-  // Mobile/Tablet active tab (< lg screens)
-  const [mobileTab, setMobileTab] = useState<'context' | 'routing' | 'sla'>('context');
+  // Mobile/Tablet active tab (< lg screens): 'all' (stacked parallel view) or individual focus
+  const [mobileTab, setMobileTab] = useState<'all' | 'context' | 'routing' | 'sla'>('all');
 
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -605,37 +607,163 @@ export const AgentPanes: React.FC<AgentPanesProps> = ({
         </div>
       </div>
 
-      {/* Narrow Screen Tabbed Stack (< lg) */}
-      <div className="lg:hidden flex flex-col rounded-card bg-surface border border-strong min-h-[340px] overflow-hidden">
-        <div className="flex items-center border-b border-subtle bg-elevated px-2 pt-1.5 gap-1">
-          {(
-            [
-              { key: 'context', label: AGENT_PANE_META.context.name, status: paneStatuses.context },
-              { key: 'routing', label: AGENT_PANE_META.routing.name, status: paneStatuses.routing },
-              { key: 'sla', label: AGENT_PANE_META.sla.name, status: paneStatuses.sla },
-            ] as const
-          ).map((tab) => (
+      {/* Narrow Screen Stack / Tabs (< lg) — All 3 agent animations stream in parallel */}
+      <div className="lg:hidden flex flex-col gap-3 min-h-[340px]">
+        {/* Mobile Filter Bar & Quick Replay */}
+        <div className="p-1.5 rounded-card bg-surface border border-subtle flex items-center justify-between gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 overflow-x-auto py-0.5">
             <button
-              key={tab.key}
               type="button"
-              onClick={() => setMobileTab(tab.key)}
-              className={`px-3 py-2 text-xs font-medium rounded-t-btn flex items-center gap-2 border-b-2 ${
-                mobileTab === tab.key
-                  ? 'border-primary text-primary bg-surface'
-                  : 'border-transparent text-secondary hover:text-primary'
+              onClick={() => setMobileTab('all')}
+              className={`px-2.5 py-1 text-xs font-medium rounded-btn transition-colors shrink-0 ${
+                mobileTab === 'all'
+                  ? 'bg-hover-strong text-primary border border-subtle'
+                  : 'text-secondary hover:text-primary hover:bg-hover'
               }`}
             >
-              <AgentStatusDot status={tab.status} />
-              <span>{tab.label}</span>
+              <span>All 3 Copilots</span>
             </button>
-          ))}
+
+            {(
+              [
+                { key: 'context', label: 'Context', status: paneStatuses.context },
+                { key: 'routing', label: 'Routing', status: paneStatuses.routing },
+                { key: 'sla', label: 'SLA', status: paneStatuses.sla },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setMobileTab(tab.key)}
+                className={`px-2 py-1 text-xs font-medium rounded-btn flex items-center gap-1.5 transition-colors shrink-0 ${
+                  mobileTab === tab.key
+                    ? 'bg-hover-strong text-primary border border-subtle'
+                    : 'text-secondary hover:text-primary hover:bg-hover'
+                }`}
+              >
+                <AgentStatusDot status={tab.status} />
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={replayAgents}
+            title="Replay agent streams"
+            className="px-2 py-1 text-[11px] font-medium rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle inline-flex items-center gap-1 shrink-0 ml-auto"
+          >
+            <RotateCcw size={12} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+            <span className="hidden xs:inline">Replay</span>
+          </button>
         </div>
 
-        <div className="flex-1 flex flex-col min-h-[280px]">
-          {mobileTab === 'context' && renderContextBody()}
-          {mobileTab === 'routing' && renderRoutingBody()}
-          {mobileTab === 'sla' && renderSlaBody()}
-        </div>
+        {/* Mobile Pane 1: Context Keeper (Mounted if 'all' or 'context') */}
+        {(mobileTab === 'all' || mobileTab === 'context') && (
+          <div className="flex flex-col rounded-card bg-surface border border-strong overflow-hidden min-h-[220px]">
+            <div className="h-[38px] px-3.5 border-b border-subtle bg-elevated flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <AgentStatusDot status={paneStatuses.context} />
+                <span className="text-xs font-semibold text-primary">
+                  {AGENT_PANE_META.context.name}
+                </span>
+                <span className="text-xs text-secondary truncate">
+                  ·{' '}
+                  {isContextThinking && contextThinkingLabel
+                    ? contextThinkingLabel
+                    : isContextStreaming
+                    ? 'Streaming summary...'
+                    : AGENT_PANE_META.context.shortLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setCollapsed((c) => ({ ...c, context: !c.context }))
+                }
+                aria-label="Toggle Context Keeper pane"
+                className="text-secondary hover:text-primary p-1"
+              >
+                {collapsed.context ? (
+                  <ChevronDown size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                ) : (
+                  <ChevronUp size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                )}
+              </button>
+            </div>
+            {!collapsed.context && renderContextBody()}
+          </div>
+        )}
+
+        {/* Mobile Pane 2: Routing Agent (Mounted if 'all' or 'routing') */}
+        {(mobileTab === 'all' || mobileTab === 'routing') && (
+          <div className="flex flex-col rounded-card bg-surface border border-strong overflow-hidden min-h-[220px]">
+            <div className="h-[38px] px-3.5 border-b border-subtle bg-elevated flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <AgentStatusDot status={paneStatuses.routing} />
+                <span className="text-xs font-semibold text-primary">
+                  {AGENT_PANE_META.routing.name}
+                </span>
+                <span className="text-xs text-secondary truncate">
+                  ·{' '}
+                  {isRoutingThinking && routingThinkingLabel
+                    ? routingThinkingLabel
+                    : paneStatuses.routing === 'running'
+                    ? 'Evaluating routing audit...'
+                    : AGENT_PANE_META.routing.shortLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setCollapsed((c) => ({ ...c, routing: !c.routing }))
+                }
+                aria-label="Toggle Routing Agent pane"
+                className="text-secondary hover:text-primary p-1"
+              >
+                {collapsed.routing ? (
+                  <ChevronDown size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                ) : (
+                  <ChevronUp size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                )}
+              </button>
+            </div>
+            {!collapsed.routing && renderRoutingBody()}
+          </div>
+        )}
+
+        {/* Mobile Pane 3: SLA Sentinel (Mounted if 'all' or 'sla') */}
+        {(mobileTab === 'all' || mobileTab === 'sla') && (
+          <div className="flex flex-col rounded-card bg-surface border border-strong overflow-hidden min-h-[220px]">
+            <div className="h-[38px] px-3.5 border-b border-subtle bg-elevated flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <AgentStatusDot status={paneStatuses.sla} />
+                <span className="text-xs font-semibold text-primary">
+                  {AGENT_PANE_META.sla.name}
+                </span>
+                <span className="text-xs text-secondary truncate">
+                  ·{' '}
+                  {isSlaThinking && slaThinkingLabel
+                    ? slaThinkingLabel
+                    : AGENT_PANE_META.sla.shortLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCollapsed((c) => ({ ...c, sla: !c.sla }))}
+                aria-label="Toggle SLA Sentinel pane"
+                className="text-secondary hover:text-primary p-1"
+              >
+                {collapsed.sla ? (
+                  <ChevronDown size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                ) : (
+                  <ChevronUp size={14} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                )}
+              </button>
+            </div>
+            {!collapsed.sla && renderSlaBody()}
+          </div>
+        )}
       </div>
 
       {/* Link Tickets Picker Modal */}
