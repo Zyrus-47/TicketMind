@@ -1,17 +1,44 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  FastForward,
   RefreshCw,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import { ApiResumeWorkflowRequest, LiveAgentKey, LiveNodeStatus } from '../api/types';
-import { LiveWorkflowState, useLiveStore } from '../store/useLiveStore';
-import { THEME_TOKENS } from '../theme/tokens';
+import { LIVE_AGENT_KEYS, LiveWorkflowState, useLiveStore } from '../store/useLiveStore';
+import { MOTION_TRANSITIONS, THEME_TOKENS } from '../theme/tokens';
 import { SkeletonBlock } from './ui/Primitives';
+import { StreamingText } from './ui/StreamingText';
+
+const AGENT_STREAMING_LABELS: Record<LiveAgentKey, string> = {
+  context_keeper: 'Retrieving customer profile, booking & linked ticket history',
+  intent_classifier: 'Classifying travel intent & validating extracted booking IDs',
+  investigation: 'Auditing bookings, payments, cancellations & supplier threads',
+  routing_agent: 'Scoring eligible regional agents (40/25/20/15 weights)',
+  sla_sentinel: 'Evaluating UTC base SLA, check-in & LCD travel buffers',
+};
+
+const StreamingAgentLoader: React.FC<{ agentKey: LiveAgentKey; lines?: number }> = ({
+  agentKey,
+  lines = 3,
+}) => (
+  <div data-testid={`agent-loading-${agentKey}`} className="space-y-2.5">
+    <div className="flex items-center gap-2 text-[11px] text-primary">
+      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-agent-dot shrink-0" />
+      <span className="truncate">
+        {AGENT_STREAMING_LABELS[agentKey]}
+        <span className="inline-block ml-0.5 text-primary animate-stream-cursor">▍</span>
+      </span>
+    </div>
+    <SkeletonBlock lines={lines} />
+  </div>
+);
 
 const AGENT_META: Record<LiveAgentKey, { name: string; subtitle: string }> = {
   context_keeper: {
@@ -83,6 +110,9 @@ export interface LiveAgentPanesProps {
   workflowOverride?: LiveWorkflowState;
   onResumeOverride?: (payload: ApiResumeWorkflowRequest) => void | Promise<void>;
   onRecoverOverride?: () => void | Promise<void>;
+  onSkipStream?: () => void;
+  animateText?: boolean;
+  streamRunId?: number;
 }
 
 export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
@@ -90,6 +120,9 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
   workflowOverride,
   onResumeOverride,
   onRecoverOverride,
+  onSkipStream,
+  animateText = false,
+  streamRunId = 0,
 }) => {
   const liveWorkflow = useLiveStore((s) => s.workflow);
   const liveRecover = useLiveStore((s) => s.recoverWorkflowState);
@@ -142,7 +175,7 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
     const out = workflow.outputs.context_keeper;
     const err = nodeErrorFor('context_keeper');
 
-    if (status === 'running') return <SkeletonBlock lines={3} />;
+    if (status === 'running') return <StreamingAgentLoader agentKey="context_keeper" lines={3} />;
     if (status === 'failed' && err) {
       return (
         <div className="p-2.5 rounded-card bg-danger-bg border border-danger-border text-[11px] text-danger-text">
@@ -179,9 +212,27 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-primary leading-relaxed">{out.customer_summary}</p>
-          <p className="text-secondary leading-relaxed">{out.booking_summary}</p>
-          <p className="text-[11px] text-secondary leading-relaxed">{out.previous_issue_summary}</p>
+          <p className="text-primary leading-relaxed">
+            <StreamingText
+              text={out.customer_summary}
+              animate={animateText}
+              runKey={streamRunId}
+            />
+          </p>
+          <p className="text-secondary leading-relaxed">
+            <StreamingText
+              text={out.booking_summary}
+              animate={animateText}
+              runKey={streamRunId}
+            />
+          </p>
+          <p className="text-[11px] text-secondary leading-relaxed">
+            <StreamingText
+              text={out.previous_issue_summary}
+              animate={animateText}
+              runKey={streamRunId}
+            />
+          </p>
         </div>
 
         {out.important_context.length > 0 && (
@@ -206,7 +257,7 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
     const out = workflow.outputs.intent_classifier;
     const err = nodeErrorFor('intent_classifier');
 
-    if (status === 'running') return <SkeletonBlock lines={3} />;
+    if (status === 'running') return <StreamingAgentLoader agentKey="intent_classifier" lines={3} />;
     if (status === 'failed' && err) {
       return (
         <div className="p-2.5 rounded-card bg-danger-bg border border-danger-border text-[11px] text-danger-text">
@@ -242,7 +293,13 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
           </span>
         </div>
 
-        <p className="text-[11px] text-secondary leading-relaxed">{out.reasoning_summary}</p>
+        <p className="text-[11px] text-secondary leading-relaxed">
+          <StreamingText
+            text={out.reasoning_summary}
+            animate={animateText}
+            runKey={streamRunId}
+          />
+        </p>
 
         <div className="p-2.5 rounded-card bg-app border border-subtle space-y-1 text-[11px]">
           <div className="text-[10px] uppercase tracking-wider text-muted">
@@ -284,7 +341,7 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
     const out = workflow.outputs.investigation;
     const err = nodeErrorFor('investigation');
 
-    if (status === 'running') return <SkeletonBlock lines={4} />;
+    if (status === 'running') return <StreamingAgentLoader agentKey="investigation" lines={4} />;
     if (status === 'failed' && err) {
       return (
         <div className="p-2.5 rounded-card bg-danger-bg border border-danger-border text-[11px] text-danger-text">
@@ -313,7 +370,13 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
 
     return (
       <div className="space-y-3 text-xs">
-        <p className="text-primary leading-relaxed">{out.issue_summary}</p>
+        <p className="text-primary leading-relaxed">
+          <StreamingText
+            text={out.issue_summary}
+            animate={animateText}
+            runKey={streamRunId}
+          />
+        </p>
 
         {/* Structured Findings */}
         {out.findings.length > 0 && (
@@ -343,7 +406,13 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
                     </span>
                   </div>
                 </div>
-                <p className="text-[11px] text-secondary leading-relaxed">{f.finding}</p>
+                <p className="text-[11px] text-secondary leading-relaxed">
+                  <StreamingText
+                    text={f.finding}
+                    animate={animateText}
+                    runKey={streamRunId}
+                  />
+                </p>
                 {f.evidence_ids.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-0.5">
                     {f.evidence_ids.map((eid) => (
@@ -389,7 +458,11 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
               AI root-cause hypothesis
             </div>
             <p className="text-[11px] text-secondary leading-relaxed">
-              {out.root_cause_hypothesis}
+              <StreamingText
+                text={out.root_cause_hypothesis}
+                animate={animateText}
+                runKey={streamRunId}
+              />
             </p>
           </div>
         </div>
@@ -402,7 +475,7 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
     const out = workflow.outputs.routing_agent;
     const err = nodeErrorFor('routing_agent');
 
-    if (status === 'running') return <SkeletonBlock lines={3} />;
+    if (status === 'running') return <StreamingAgentLoader agentKey="routing_agent" lines={3} />;
     if (status === 'failed' && err) {
       return (
         <div className="p-2.5 rounded-card bg-danger-bg border border-danger-border text-[11px] text-danger-text">
@@ -466,7 +539,13 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
           </div>
         )}
 
-        <p className="text-[11px] text-secondary leading-relaxed">{out.reasoning}</p>
+        <p className="text-[11px] text-secondary leading-relaxed">
+          <StreamingText
+            text={out.reasoning}
+            animate={animateText}
+            runKey={streamRunId}
+          />
+        </p>
         <div className="text-[10px] text-muted tabular-nums">
           {out.candidate_agents.length} eligible · {out.excluded_agents.length} excluded
         </div>
@@ -479,7 +558,7 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
     const out = workflow.outputs.sla_sentinel;
     const err = nodeErrorFor('sla_sentinel');
 
-    if (status === 'running') return <SkeletonBlock lines={3} />;
+    if (status === 'running') return <StreamingAgentLoader agentKey="sla_sentinel" lines={3} />;
     if (status === 'failed' && err) {
       return (
         <div className="p-2.5 rounded-card bg-danger-bg border border-danger-border text-[11px] text-danger-text">
@@ -552,7 +631,13 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
           )}
         </div>
 
-        <p className="text-[11px] text-secondary leading-relaxed">{out.reason}</p>
+        <p className="text-[11px] text-secondary leading-relaxed">
+          <StreamingText
+            text={out.reason}
+            animate={animateText}
+            runKey={streamRunId}
+          />
+        </p>
 
         {out.escalation_recommended && (
           <div className="p-2 rounded-card bg-danger-bg border border-danger-border text-[11px] text-danger-text space-y-0.5">
@@ -560,7 +645,13 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
               Escalation recommended: {out.escalation.escalation_level} →{' '}
               {out.escalation.recommended_queue}
             </div>
-            <div>{out.escalation.suggested_next_action}</div>
+            <div>
+              <StreamingText
+                text={out.escalation.suggested_next_action}
+                animate={animateText}
+                runKey={streamRunId}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -606,7 +697,17 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
             </button>
           </div>
         </div>
-        {!collapsed[key] && <div className="p-3.5">{body}</div>}
+        {!collapsed[key] && (
+          <motion.div
+            key={`${key}-${status}`}
+            initial={{ opacity: 0.4, y: 3 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={MOTION_TRANSITIONS.micro}
+            className="p-3.5"
+          >
+            {body}
+          </motion.div>
+        )}
       </div>
     );
   };
@@ -633,9 +734,22 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
                   Precomputed Static Output
                 </span>
               )}
-              <span className="px-2 py-0.5 rounded bg-elevated border border-subtle text-[11px] text-primary">
-                {workflow.workflowStatus.replace('_', ' ')}
+              <span className="px-2 py-0.5 rounded bg-elevated border border-subtle text-[11px] text-primary inline-flex items-center gap-1.5">
+                {workflow.isStreaming && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-agent-dot" />
+                )}
+                <span>{workflow.workflowStatus.replace('_', ' ')}</span>
               </span>
+              {isDemo && workflow.isStreaming && onSkipStream && (
+                <button
+                  type="button"
+                  onClick={onSkipStream}
+                  className="px-2 py-0.5 rounded-btn bg-btn hover:bg-hover-strong border border-subtle text-[11px] text-primary inline-flex items-center gap-1"
+                >
+                  <FastForward size={11} strokeWidth={THEME_TOKENS.icon.strokeWidth} />
+                  <span>Skip</span>
+                </button>
+              )}
               {!isDemo && workflow.threadId && (
                 <button
                   type="button"
@@ -648,6 +762,33 @@ export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
               )}
             </div>
           </div>
+
+          {workflow.isStreaming && (() => {
+            const doneCount = LIVE_AGENT_KEYS.filter(
+              (k) => workflow.nodeStatuses[k] === 'completed'
+            ).length;
+            const runningCount = LIVE_AGENT_KEYS.filter(
+              (k) => workflow.nodeStatuses[k] === 'running'
+            ).length;
+            const pct = Math.min(
+              95,
+              Math.max(12, Math.round(((doneCount + runningCount * 0.4) / 5) * 100))
+            );
+            return (
+              <div data-testid="workflow-stream-progress" className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] text-secondary tabular-nums">
+                  <span>Streaming multi-agent pipeline ({doneCount}/5 agents completed)</span>
+                  <span>{pct}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-app border border-subtle overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-slow"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
 
           {workflow.sseDisconnected && (
             <div className="p-2.5 rounded-card bg-warn-bg border border-warn-border text-[11px] text-warn-text flex items-center justify-between gap-2">

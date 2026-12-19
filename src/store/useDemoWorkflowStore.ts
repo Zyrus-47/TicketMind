@@ -1,10 +1,12 @@
 /**
- * Pure client-side Zustand store for Public Demo Mode (5 precomputed agents + simulated approvals).
+ * Pure client-side Zustand store for Public Demo Mode (5 precomputed agents + simulated streaming & approvals).
  *
  * Guarantees:
  * - ZERO FastAPI requests
  * - ZERO Gemini API calls
  * - ZERO PostgreSQL dependency
+ * - Genuine step-by-step client-side streaming & loading animations mirroring the 5-agent LangGraph topology:
+ *   Context Keeper -> Intent Classifier -> Investigation -> Routing || SLA Sentinel (parallel) -> Approval Gate
  * - All simulated approve/reject actions mutate only local browser memory and can be reset anytime.
  */
 
@@ -22,13 +24,16 @@ import {
   DemoPrecomputedCase,
   INITIAL_DEMO_CASES,
 } from '../data/demoWorkflows';
-import { LiveWorkflowState } from './useLiveStore';
+import { createEmptyNodeStatuses, LiveWorkflowState } from './useLiveStore';
 import { useOpsStore } from './useOpsStore';
 
 export interface DemoCaseRuntime {
   scenarioTag: string;
   ticket: ApiTicketDetailResponse;
   workflow: LiveWorkflowState;
+  hasStreamed: boolean;
+  instantReveal: boolean;
+  streamRunId: number;
 }
 
 export interface DemoFilters {
@@ -37,23 +42,67 @@ export interface DemoFilters {
   region: ApiRegion | '';
 }
 
-function cloneCaseToRuntime(seed: DemoPrecomputedCase): DemoCaseRuntime {
+// Module-scoped timer tracking for clean cancellation on ticket switch / reset / skip
+const activeStreamTimers = new Map<string, ReturnType<typeof setTimeout>[]>();
+const streamGenerations = new Map<string, number>();
+
+function cancelDemoStreamTimers(ticketId?: string): void {
+  if (ticketId) {
+    const timers = activeStreamTimers.get(ticketId);
+    if (timers) {
+      for (const t of timers) clearTimeout(t);
+      activeStreamTimers.delete(ticketId);
+    }
+    streamGenerations.set(ticketId, (streamGenerations.get(ticketId) || 0) + 1);
+    return;
+  }
+
+  for (const [id, timers] of activeStreamTimers.entries()) {
+    for (const t of timers) clearTimeout(t);
+    streamGenerations.set(id, (streamGenerations.get(id) || 0) + 1);
+  }
+  activeStreamTimers.clear();
+}
+
+function getSeedCase(ticketId: string): DemoPrecomputedCase | undefined {
+  return INITIAL_DEMO_CASES.find((c) => c.ticket.id === ticketId);
+}
+
+function cloneCaseToRuntime(
+  seed: DemoPrecomputedCase,
+  options: { preloaded?: boolean } = {}
+): DemoCaseRuntime {
+  const preloaded = options.preloaded ?? true;
   const clonedTicket: ApiTicketDetailResponse = JSON.parse(JSON.stringify(seed.ticket));
-  const pendingApprovals = JSON.parse(JSON.stringify(seed.pendingApprovals));
-  const outputs = JSON.parse(JSON.stringify(seed.agentOutputs));
-  const verifiedFacts = JSON.parse(JSON.stringify(seed.verifiedFacts));
+  const pendingApprovals = preloaded ? JSON.parse(JSON.stringify(seed.pendingApprovals)) : [];
+  const outputs = preloaded
+    ? JSON.parse(JSON.stringify(seed.agentOutputs))
+    : {
+        context_keeper: null,
+        intent_classifier: null,
+        investigation: null,
+        routing_agent: null,
+        sla_sentinel: null,
+      };
+  const verifiedFacts = preloaded ? JSON.parse(JSON.stringify(seed.verifiedFacts)) : null;
 
   const workflow: LiveWorkflowState = {
     threadId: seed.threadId,
-    workflowStatus: pendingApprovals.length > 0 ? 'awaiting_approval' : 'completed',
+    workflowStatus: !preloaded
+      ? 'idle'
+      : pendingApprovals.length > 0
+      ? 'awaiting_approval'
+      : 'completed',
     duplicateReused: false,
-    nodeStatuses: {
-      context_keeper: 'completed',
-      intent_classifier: 'completed',
-      investigation: 'completed',
-      routing_agent: 'completed',
-      sla_sentinel: 'completed',
-    },
+    nodeStatuses: preloaded
+      ? {
+          context_keeper: 'completed',
+          intent_classifier: 'completed',
+          investigation: 'completed',
+          routing_agent: 'completed',
+          sla_sentinel: 'completed',
+        }
+      : createEmptyNodeStatuses('idle'),
     outputs,
     verifiedFacts,
     pendingApprovals,
@@ -66,8 +115,9 @@ function cloneCaseToRuntime(seed: DemoPrecomputedCase): DemoCaseRuntime {
     isStreaming: false,
     sseDisconnected: false,
     disconnectMessage: null,
-    workflowNotice:
-      'Demo Mode (Precomputed Static Output) — All 5 agent outputs are preloaded locally with zero backend or Gemini API calls.',
+    workflowNotice: preloaded
+      ? 'Demo Mode (Precomputed Static Output) — All 5 agent outputs loaded locally with zero backend or Gemini API calls.'
+      : 'Demo Mode (Precomputed Static Output) — Ready to stream 5-agent workflow locally.',
     workflowError: null,
     isResuming: false,
   };
@@ -76,13 +126,16 @@ function cloneCaseToRuntime(seed: DemoPrecomputedCase): DemoCaseRuntime {
     scenarioTag: seed.scenarioTag,
     ticket: clonedTicket,
     workflow,
+    hasStreamed: false,
+    instantReveal: preloaded,
+    streamRunId: 0,
   };
 }
 
 function buildInitialCaseMap(): Record<string, DemoCaseRuntime> {
   const map: Record<string, DemoCaseRuntime> = {};
   for (const item of INITIAL_DEMO_CASES) {
-    map[item.ticket.id] = cloneCaseToRuntime(item);
+    map[item.ticket.id] = cloneCaseToRuntime(item, { preloaded: true });
   }
   return map;
 }
@@ -99,10 +152,12 @@ interface DemoWorkflowStoreState {
   selectedDemoTicketId: string | null;
   filters: DemoFilters;
 
-  selectDemoTicket: (ticketId: string | null) => void;
+  selectDemoTicket: (ticketId: string | null, options?: { skipAutoStream?: boolean }) => void;
   setDemoFilters: (patch: Partial<DemoFilters>) => void;
+  startDemoStream: (ticketId: string) => void;
+  completeDemoStreamImmediately: (ticketId: string) => void;
   applyDemoDecision: (ticketId: string, payload: ApiResumeWorkflowRequest) => void;
-  resetDemoCase: (ticketId: string) => void;
+  resetDemoCase: (ticketId: string, options?: { replayStream?: boolean }) => void;
   resetAllDemoCases: () => void;
 }
 
@@ -112,12 +167,259 @@ export const useDemoWorkflowStore = create<DemoWorkflowStoreState>((set, get) =>
   selectedDemoTicketId: null,
   filters: { ...DEFAULT_DEMO_FILTERS },
 
-  selectDemoTicket: (ticketId) => {
+  selectDemoTicket: (ticketId, options) => {
+    cancelDemoStreamTimers();
     set({ selectedDemoTicketId: ticketId });
+    if (!ticketId) return;
+
+    const current = get().cases[ticketId];
+    if (current && !current.hasStreamed && !options?.skipAutoStream) {
+      get().startDemoStream(ticketId);
+    }
   },
 
   setDemoFilters: (patch) => {
     set((s) => ({ filters: { ...s.filters, ...patch } }));
+  },
+
+  startDemoStream: (ticketId) => {
+    const seed = getSeedCase(ticketId);
+    const current = get().cases[ticketId];
+    if (!seed || !current) return;
+
+    cancelDemoStreamTimers(ticketId);
+    const gen = (streamGenerations.get(ticketId) || 0) + 1;
+    streamGenerations.set(ticketId, gen);
+
+    const isStale = () => streamGenerations.get(ticketId) !== gen;
+
+    // Stage 0 (t=0ms): Workflow started -> Context Keeper running, remaining 4 pending
+    set((s) => {
+      const target = s.cases[ticketId];
+      if (!target) return s;
+      return {
+        cases: {
+          ...s.cases,
+          [ticketId]: {
+            ...target,
+            hasStreamed: true,
+            instantReveal: false,
+            streamRunId: target.streamRunId + 1,
+            workflow: {
+              ...target.workflow,
+              workflowStatus: 'running',
+              isStreaming: true,
+              isResuming: false,
+              pendingApprovals: [],
+              appliedActions: [],
+              verifiedFacts: null,
+              nodeStatuses: {
+                context_keeper: 'running',
+                intent_classifier: 'pending',
+                investigation: 'pending',
+                routing_agent: 'pending',
+                sla_sentinel: 'pending',
+              },
+              outputs: {
+                context_keeper: null,
+                intent_classifier: null,
+                investigation: null,
+                routing_agent: null,
+                sla_sentinel: null,
+              },
+              workflowNotice:
+                'Demo Mode (Precomputed Static Output) · Step 1/5 — Streaming Context Keeper (customer, booking & linked ticket history)...',
+            },
+          },
+        },
+      };
+    });
+
+    const timers: ReturnType<typeof setTimeout>[] = [];
+
+    // Stage 1 (t=520ms): Context Keeper completed -> Intent Classifier running
+    timers.push(
+      setTimeout(() => {
+        if (isStale()) return;
+        set((s) => {
+          const target = s.cases[ticketId];
+          if (!target) return s;
+          return {
+            cases: {
+              ...s.cases,
+              [ticketId]: {
+                ...target,
+                workflow: {
+                  ...target.workflow,
+                  nodeStatuses: {
+                    ...target.workflow.nodeStatuses,
+                    context_keeper: 'completed',
+                    intent_classifier: 'running',
+                  },
+                  outputs: {
+                    ...target.workflow.outputs,
+                    context_keeper: JSON.parse(JSON.stringify(seed.agentOutputs.context_keeper)),
+                  },
+                  workflowNotice:
+                    'Demo Mode (Precomputed Static Output) · Step 2/5 — Streaming Intent Classifier (category, entities & confidence)...',
+                },
+              },
+            },
+          };
+        });
+      }, 1100)
+    );
+
+    // Stage 2 (t=2300ms): Intent Classifier completed -> Investigation Agent running
+    timers.push(
+      setTimeout(() => {
+        if (isStale()) return;
+        set((s) => {
+          const target = s.cases[ticketId];
+          if (!target) return s;
+          return {
+            cases: {
+              ...s.cases,
+              [ticketId]: {
+                ...target,
+                workflow: {
+                  ...target.workflow,
+                  nodeStatuses: {
+                    ...target.workflow.nodeStatuses,
+                    intent_classifier: 'completed',
+                    investigation: 'running',
+                  },
+                  outputs: {
+                    ...target.workflow.outputs,
+                    intent_classifier: JSON.parse(
+                      JSON.stringify(seed.agentOutputs.intent_classifier)
+                    ),
+                  },
+                  workflowNotice:
+                    'Demo Mode (Precomputed Static Output) · Step 3/5 — Streaming Investigation Agent (auditing bookings, payments & supplier threads)...',
+                },
+              },
+            },
+          };
+        });
+      }, 2300)
+    );
+
+    // Stage 3 (t=3700ms): Investigation completed -> Routing Agent & SLA Sentinel running IN PARALLEL
+    timers.push(
+      setTimeout(() => {
+        if (isStale()) return;
+        set((s) => {
+          const target = s.cases[ticketId];
+          if (!target) return s;
+          return {
+            cases: {
+              ...s.cases,
+              [ticketId]: {
+                ...target,
+                workflow: {
+                  ...target.workflow,
+                  nodeStatuses: {
+                    ...target.workflow.nodeStatuses,
+                    investigation: 'completed',
+                    routing_agent: 'running',
+                    sla_sentinel: 'running',
+                  },
+                  outputs: {
+                    ...target.workflow.outputs,
+                    investigation: JSON.parse(JSON.stringify(seed.agentOutputs.investigation)),
+                  },
+                  verifiedFacts: JSON.parse(JSON.stringify(seed.verifiedFacts)),
+                  workflowNotice:
+                    'Demo Mode (Precomputed Static Output) · Step 4/5 — Running Routing Agent (40/25/20/15) & SLA Sentinel (UTC clocks) in parallel...',
+                },
+              },
+            },
+          };
+        });
+      }, 3700)
+    );
+
+    // Stage 4 (t=5000ms): Parallel fan-in complete -> Consolidated output + Human Approval Gate
+    timers.push(
+      setTimeout(() => {
+        if (isStale()) return;
+        activeStreamTimers.delete(ticketId);
+        const pendingApprovals = JSON.parse(JSON.stringify(seed.pendingApprovals));
+        set((s) => {
+          const target = s.cases[ticketId];
+          if (!target) return s;
+          return {
+            cases: {
+              ...s.cases,
+              [ticketId]: {
+                ...target,
+                hasStreamed: true,
+                workflow: {
+                  ...target.workflow,
+                  workflowStatus: pendingApprovals.length > 0 ? 'awaiting_approval' : 'completed',
+                  isStreaming: false,
+                  nodeStatuses: {
+                    context_keeper: 'completed',
+                    intent_classifier: 'completed',
+                    investigation: 'completed',
+                    routing_agent: 'completed',
+                    sla_sentinel: 'completed',
+                  },
+                  outputs: JSON.parse(JSON.stringify(seed.agentOutputs)),
+                  verifiedFacts: JSON.parse(JSON.stringify(seed.verifiedFacts)),
+                  pendingApprovals,
+                  workflowNotice:
+                    'Demo Mode (Precomputed Static Output) — All 5 precomputed agent outputs streamed locally with zero backend or Gemini API calls.',
+                },
+              },
+            },
+          };
+        });
+      }, 5000)
+    );
+
+    activeStreamTimers.set(ticketId, timers);
+  },
+
+  completeDemoStreamImmediately: (ticketId) => {
+    const seed = getSeedCase(ticketId);
+    const current = get().cases[ticketId];
+    if (!seed || !current) return;
+
+    cancelDemoStreamTimers(ticketId);
+    const pendingApprovals = JSON.parse(JSON.stringify(seed.pendingApprovals));
+    set((s) => {
+      const target = s.cases[ticketId];
+      if (!target) return s;
+      return {
+        cases: {
+          ...s.cases,
+          [ticketId]: {
+            ...target,
+            hasStreamed: true,
+            instantReveal: true,
+            workflow: {
+              ...target.workflow,
+              workflowStatus: pendingApprovals.length > 0 ? 'awaiting_approval' : 'completed',
+              isStreaming: false,
+              nodeStatuses: {
+                context_keeper: 'completed',
+                intent_classifier: 'completed',
+                investigation: 'completed',
+                routing_agent: 'completed',
+                sla_sentinel: 'completed',
+              },
+              outputs: JSON.parse(JSON.stringify(seed.agentOutputs)),
+              verifiedFacts: JSON.parse(JSON.stringify(seed.verifiedFacts)),
+              pendingApprovals,
+              workflowNotice:
+                'Demo Mode (Precomputed Static Output) — All 5 agent outputs loaded locally with zero backend or Gemini API calls.',
+            },
+          },
+        },
+      };
+    });
   },
 
   applyDemoDecision: (ticketId, payload) => {
@@ -349,19 +651,24 @@ export const useDemoWorkflowStore = create<DemoWorkflowStoreState>((set, get) =>
     useOpsStore.getState().pushToast('Demo Mode: Simulated approval applied locally');
   },
 
-  resetDemoCase: (ticketId) => {
-    const seed = INITIAL_DEMO_CASES.find((c) => c.ticket.id === ticketId);
+  resetDemoCase: (ticketId, options) => {
+    const seed = getSeedCase(ticketId);
     if (!seed) return;
+    cancelDemoStreamTimers(ticketId);
     set((s) => ({
       cases: {
         ...s.cases,
-        [ticketId]: cloneCaseToRuntime(seed),
+        [ticketId]: cloneCaseToRuntime(seed, { preloaded: true }),
       },
     }));
+    if (options?.replayStream) {
+      get().startDemoStream(ticketId);
+    }
     useOpsStore.getState().pushToast(`Demo Mode: Reset ${ticketId} to initial precomputed state`);
   },
 
   resetAllDemoCases: () => {
+    cancelDemoStreamTimers();
     set({
       cases: buildInitialCaseMap(),
       selectedDemoTicketId: null,

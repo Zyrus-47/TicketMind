@@ -65,10 +65,10 @@ export const LiveTicketPicker: React.FC = () => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={MOTION_TRANSITIONS.panel}
-      className="flex-1 h-full overflow-y-auto bg-app flex flex-col justify-between p-4 sm:p-6 md:p-10"
+      className="flex-1 h-full overflow-y-auto bg-app flex flex-col"
     >
       {/* Top Bar */}
-      <div className="max-w-5xl w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="w-full px-4 sm:px-6 py-3 border-b border-subtle bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 text-xs text-secondary flex-wrap">
           <span className="font-semibold text-primary">TicketMind</span>
           <span>·</span>
@@ -127,7 +127,7 @@ export const LiveTicketPicker: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-5xl w-full mx-auto my-auto py-4 sm:py-6 space-y-4">
+      <div className="flex-1 w-full px-4 sm:px-6 py-4 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-lg sm:text-xl font-semibold text-primary tracking-tight">
@@ -245,8 +245,8 @@ export const LiveTicketPicker: React.FC = () => {
 
         {/* Tickets Grid */}
         {ticketsLoading && tickets.length === 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-            {[0, 1, 2, 3].map((idx) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
               <div key={idx} className="p-5 rounded-card bg-surface border border-subtle">
                 <SkeletonBlock lines={4} />
               </div>
@@ -257,7 +257,7 @@ export const LiveTicketPicker: React.FC = () => {
             No tickets match the current filters.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             {tickets.map((ticket) => (
               <button
                 key={ticket.id}
@@ -343,7 +343,7 @@ export const LiveTicketPicker: React.FC = () => {
       </div>
 
       {/* Footer */}
-      <div className="max-w-5xl w-full mx-auto flex items-center justify-between text-xs text-muted pt-3">
+      <div className="w-full px-4 sm:px-6 py-3 border-t border-subtle flex items-center justify-between text-xs text-muted shrink-0">
         <span>Press Ctrl+B to toggle navigation rail</span>
         <span className="tabular-nums">
           {pagination ? `${pagination.total} live cases` : 'Live AI Mode'}

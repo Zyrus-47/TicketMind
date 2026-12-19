@@ -45,10 +45,10 @@ export const DemoTicketPicker: React.FC = () => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={MOTION_TRANSITIONS.panel}
-      className="flex-1 h-full overflow-y-auto bg-app flex flex-col justify-between p-4 sm:p-6 md:p-10"
+      className="flex-1 h-full overflow-y-auto bg-app flex flex-col"
     >
       {/* Top Bar */}
-      <div className="max-w-5xl w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="w-full px-4 sm:px-6 py-3 border-b border-subtle bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 text-xs text-secondary flex-wrap">
           <span className="font-semibold text-primary">TicketMind</span>
           <span>·</span>
@@ -88,7 +88,7 @@ export const DemoTicketPicker: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-5xl w-full mx-auto my-auto py-4 sm:py-6 space-y-4">
+      <div className="flex-1 w-full px-4 sm:px-6 py-4 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div className="space-y-1">
             <h1 className="text-lg sm:text-xl font-semibold text-primary tracking-tight">
@@ -153,7 +153,7 @@ export const DemoTicketPicker: React.FC = () => {
             No demo tickets match the selected filters.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             {visibleCases.map(({ ticket, scenarioTag, workflow }) => {
               const sla = workflow.outputs.sla_sentinel;
               const pendingCount = workflow.pendingApprovals.length;
@@ -235,7 +235,7 @@ export const DemoTicketPicker: React.FC = () => {
       </div>
 
       {/* Footer */}
-      <div className="max-w-5xl w-full mx-auto pt-4 border-t border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-muted">
+      <div className="w-full px-4 sm:px-6 py-3 border-t border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-muted shrink-0">
         <span>
           Public Demo Mode · 5 precomputed B2B travel cases · Zero FastAPI or Gemini requests
         </span>

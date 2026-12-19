@@ -24,7 +24,7 @@ describe('Phase 7 Public Demo Mode & Live Workflow Refresh Recovery', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders all 5 precomputed Demo Mode cases and all 5 agent panels with ZERO fetch calls', async () => {
+  it('streams all 5 precomputed Demo Mode agent panels with loading animations and ZERO fetch calls', async () => {
     const fetchMock = vi.fn(async () => {
       throw new Error('Demo Mode MUST NOT invoke fetch!');
     });
@@ -41,26 +41,48 @@ describe('Phase 7 Public Demo Mode & Live Workflow Refresh Recovery', () => {
     expect(screen.getByTestId('demo-ticket-card-TBO-78435')).toBeInTheDocument();
     expect(screen.getByTestId('demo-ticket-card-TBO-78442')).toBeInTheDocument();
 
-    // Select TBO-78432 -> opens DemoWorkspace with all 5 precomputed agent panels
+    // Select TBO-78432 -> starts animated 5-agent loading & streaming sequence
     fireEvent.click(screen.getByTestId('demo-ticket-card-TBO-78432'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('agent-panel-context_keeper')).toBeInTheDocument();
-      expect(screen.getByTestId('agent-panel-intent_classifier')).toBeInTheDocument();
-      expect(screen.getByTestId('agent-panel-investigation')).toBeInTheDocument();
-      expect(screen.getByTestId('agent-panel-routing_agent')).toBeInTheDocument();
-      expect(screen.getByTestId('agent-panel-sla_sentinel')).toBeInTheDocument();
+      expect(screen.getByTestId('workflow-stream-progress')).toBeInTheDocument();
+      expect(screen.getByTestId('agent-loading-context_keeper')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /streaming demo/i })).toBeDisabled();
     });
+
+    // Wait for the full 5-agent demo stream (including parallel Routing + SLA) to finish
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('human-approval-panel')).toBeInTheDocument();
+      },
+      { timeout: 7000 }
+    );
+
+    expect(screen.getByTestId('agent-panel-context_keeper')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-panel-intent_classifier')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-panel-investigation')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-panel-routing_agent')).toBeInTheDocument();
+    expect(screen.getByTestId('agent-panel-sla_sentinel')).toBeInTheDocument();
 
     // Clear Demo Mode labeling + verified vs AI hypothesis distinction
     expect(screen.getAllByText(/Precomputed Static Output/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Verified DB evidence/i)).toBeInTheDocument();
     expect(screen.getByText(/AI root-cause hypothesis/i)).toBeInTheDocument();
-    expect(screen.getByTestId('human-approval-panel')).toBeInTheDocument();
+
+    // Clicking "Replay Demo Stream" restarts loading animation, and "Skip" completes it immediately
+    fireEvent.click(screen.getByRole('button', { name: /replay demo stream/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('workflow-stream-progress')).toBeInTheDocument();
+      expect(screen.getByTestId('agent-loading-context_keeper')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('human-approval-panel')).toBeInTheDocument();
+    });
 
     // Strictly ZERO network calls
     expect(fetchMock).not.toHaveBeenCalled();
-  });
+  }, 10000);
 
   it('simulates routing approval locally, preserves locked supplier recipient, resets cleanly, and makes ZERO fetch calls', async () => {
     const fetchMock = vi.fn(async () => {
@@ -69,7 +91,7 @@ describe('Phase 7 Public Demo Mode & Live Workflow Refresh Recovery', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     useLiveStore.setState({ appMode: 'demo' });
-    useDemoWorkflowStore.getState().selectDemoTicket('TBO-78432');
+    useDemoWorkflowStore.getState().selectDemoTicket('TBO-78432', { skipAutoStream: true });
     render(<App />);
 
     expect(screen.getByTestId('demo-ticket-owner')).toHaveTextContent(/Omar Al-Farsi/i);
@@ -105,7 +127,7 @@ describe('Phase 7 Public Demo Mode & Live Workflow Refresh Recovery', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     useLiveStore.setState({ appMode: 'demo' });
-    useDemoWorkflowStore.getState().selectDemoTicket('TBO-78435');
+    useDemoWorkflowStore.getState().selectDemoTicket('TBO-78435', { skipAutoStream: true });
     render(<App />);
 
     expect(screen.getByTestId('demo-ticket-owner')).toHaveTextContent(/Sara Khan/i);

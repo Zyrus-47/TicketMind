@@ -127,7 +127,7 @@ export const LiveWorkspace: React.FC = () => {
           </div>
         </div>
       ) : ticket ? (
-        <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden p-3 gap-3 bg-app">
+        <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden p-2.5 gap-2.5 bg-app">
           {/* LEFT 30% WINDOW: Real Ticket, Booking, Messages, Supplier Threads & Timeline */}
           <div className="flex flex-col min-h-0 rounded-card bg-surface border border-strong overflow-hidden w-full lg:w-[32%] lg:shrink-0">
             <div className="h-[38px] px-4 border-b border-subtle bg-elevated flex items-center justify-between shrink-0">
@@ -396,7 +396,7 @@ export const LiveWorkspace: React.FC = () => {
 
           {/* RIGHT 68% WINDOW: 5 Live LangGraph Agent Panes + Approval Panel */}
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-            <LiveAgentPanes />
+            <LiveAgentPanes animateText={workflow.isStreaming} />
           </div>
         </div>
       ) : null}

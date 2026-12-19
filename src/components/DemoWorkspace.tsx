@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
+  Play,
   RotateCcw,
 } from 'lucide-react';
 import { useDemoWorkflowStore } from '../store/useDemoWorkflowStore';
@@ -28,6 +29,10 @@ export const DemoWorkspace: React.FC = () => {
     s.selectedDemoTicketId ? s.cases[s.selectedDemoTicketId] : null
   );
   const selectDemoTicket = useDemoWorkflowStore((s) => s.selectDemoTicket);
+  const startDemoStream = useDemoWorkflowStore((s) => s.startDemoStream);
+  const completeDemoStreamImmediately = useDemoWorkflowStore(
+    (s) => s.completeDemoStreamImmediately
+  );
   const applyDemoDecision = useDemoWorkflowStore((s) => s.applyDemoDecision);
   const resetDemoCase = useDemoWorkflowStore((s) => s.resetDemoCase);
 
@@ -67,6 +72,23 @@ export const DemoWorkspace: React.FC = () => {
             Demo Mode · Static Precomputed
           </span>
 
+          {/* Replay Animated 5-Agent Demo Stream */}
+          <button
+            type="button"
+            disabled={workflow.isStreaming}
+            onClick={() => startDemoStream(ticket.id)}
+            className="gemini-ring-btn shrink-0 disabled:opacity-70"
+          >
+            <span className="px-3 py-1 rounded-full bg-surface hover:bg-hover text-primary text-xs font-medium inline-flex items-center gap-1.5">
+              {workflow.isStreaming ? (
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-agent-dot" />
+              ) : (
+                <Play size={11} />
+              )}
+              <span>{workflow.isStreaming ? 'Streaming Demo...' : 'Replay Demo Stream'}</span>
+            </span>
+          </button>
+
           <span className="hidden lg:inline text-[11px] text-secondary truncate">
             {scenarioTag}
           </span>
@@ -86,13 +108,23 @@ export const DemoWorkspace: React.FC = () => {
         </div>
       </header>
 
-      {/* SPLIT WORKSPACE (40% Left Case Context / 60% Right 5 Precomputed Agents) */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+      {/* SPLIT WORKSPACE (32% Left Case Context / 68% Right 5 Precomputed Agents) */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden p-2.5 gap-2.5 bg-app">
         {/* LEFT COLUMN */}
-        <section className="lg:col-span-5 h-full min-h-0 overflow-y-auto border-b lg:border-b-0 lg:border-r border-subtle p-4 space-y-4">
+        <section className="flex flex-col min-h-0 rounded-card bg-surface border border-strong overflow-hidden w-full lg:w-[32%] lg:shrink-0">
+          <div className="h-[38px] px-3.5 border-b border-subtle bg-elevated flex items-center justify-between shrink-0">
+            <span className="text-xs font-semibold text-primary">
+              Case details &amp; threads
+            </span>
+            <span className="text-[11px] font-mono text-secondary tabular-nums">
+              {ticket.booking?.id || 'No booking'}
+            </span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
           <div className="space-y-1">
             <div className="text-[10px] uppercase tracking-wider text-muted">
-              Case details &amp; threads · Demo mode (static data)
+              Demo mode (static data)
             </div>
             <h1 className="text-sm sm:text-base font-semibold text-primary leading-snug">
               {ticket.title}
@@ -337,14 +369,18 @@ export const DemoWorkspace: React.FC = () => {
               </div>
             )}
           </div>
+          </div>
         </section>
 
         {/* RIGHT COLUMN — All 5 Precomputed Agent Panels + Simulated Human Approval */}
-        <section className="lg:col-span-7 h-full min-h-0 flex flex-col p-4 overflow-hidden">
+        <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
           <LiveAgentPanes
             mode="demo"
             workflowOverride={workflow}
             onResumeOverride={(payload) => applyDemoDecision(ticket.id, payload)}
+            onSkipStream={() => completeDemoStreamImmediately(ticket.id)}
+            animateText={!demoCase.instantReveal}
+            streamRunId={demoCase.streamRunId}
           />
         </section>
       </div>
