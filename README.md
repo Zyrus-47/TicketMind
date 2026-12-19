@@ -196,7 +196,7 @@ TicketMind uses a pure-neutral dark split-pane workspace (`#0D0D0D` canvas, `#17
 ![TicketMind Case Picker](docs/screenshots/case-picker.png)
 
 ### Split Investigation Workspace (Live Gemini Multi-Agent Execution & Approved Actions)
-![TicketMind Live Multi-Agent Workspace](docs/screenshots/live-workspace.jpg)
+![TicketMind Live Multi-Agent Workspace](docs/screenshots/live-workspace.png)
 
 ---
 
