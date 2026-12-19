@@ -30,4 +30,5 @@ class AgentResultsResponse(BaseModel):
     ticket_id: str
     context_keeper: StoredAgentResultEnvelope | None = None
     intent_classifier: StoredAgentResultEnvelope | None = None
+    investigation: StoredAgentResultEnvelope | None = None
     available_agents: list[str] = Field(default_factory=list)
