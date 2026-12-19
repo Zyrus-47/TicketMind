@@ -1,0 +1,61 @@
+"""TicketMind FastAPI application entrypoint."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.config import get_settings
+from app.database import reset_engine
+from app.routers import agents, bookings, customers, health, tickets
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    reset_engine()
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        description=(
+            "TicketMind travel agency ticket management API. "
+            "Phase 1 foundation providing PostgreSQL models, seed data, and core read endpoints."
+        ),
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def sqlalchemy_exception_handler(_request: Request, _exc: SQLAlchemyError) -> JSONResponse:
+        # Never leak raw database connection strings or internal SQL details to clients.
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "A database error occurred while processing the request."},
+        )
+
+    app.include_router(health.router)
+    app.include_router(tickets.router)
+    app.include_router(bookings.router)
+    app.include_router(customers.router)
+    app.include_router(agents.router)
+
+    return app
+
+
+app = create_app()

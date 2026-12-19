@@ -1,0 +1,1 @@
+"""TicketMind FastAPI backend package."""
