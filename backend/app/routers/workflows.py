@@ -5,11 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.orchestration import service as workflow_service
+from app.orchestration import streaming as workflow_streaming
 from app.orchestration.schemas import (
     ResumeWorkflowRequest,
     RunWorkflowRequest,
@@ -65,6 +67,65 @@ def run_ticket_workflow(
             investigation_llm=investigation_llm,
             api_key_override=x_gemini_api_key,
         )
+    except Exception as exc:
+        raise _handle_workflow_errors(exc) from exc
+
+
+@router.post(
+    "/tickets/{ticket_id}/stream",
+    summary="Stream a coordinated 5-agent LangGraph workflow via Server-Sent Events (SSE)",
+)
+def stream_ticket_workflow(
+    ticket_id: str,
+    payload: RunWorkflowRequest | None = Body(default=None),
+    x_gemini_api_key: str | None = Header(default=None, alias="X-Gemini-API-Key"),
+    db: Session = Depends(get_db),
+    context_llm: Any | None = Depends(get_context_keeper_llm),
+    intent_llm: Any | None = Depends(get_intent_classifier_llm),
+    investigation_llm: Any | None = Depends(get_investigation_llm),
+) -> StreamingResponse:
+    try:
+        execution, is_reused = workflow_streaming.prepare_streaming_workflow(
+            db,
+            ticket_id,
+            request=payload,
+        )
+    except Exception as exc:
+        raise _handle_workflow_errors(exc) from exc
+
+    generator = workflow_streaming.stream_ticket_workflow_events(
+        db,
+        execution,
+        is_reused=is_reused,
+        request=payload,
+        context_llm=context_llm,
+        intent_llm=intent_llm,
+        investigation_llm=investigation_llm,
+        api_key_override=x_gemini_api_key,
+    )
+    return StreamingResponse(
+        generator,
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+            "X-Workflow-Thread-Id": execution.thread_id,
+        },
+    )
+
+
+@router.get(
+    "/tickets/{ticket_id}/latest",
+    response_model=WorkflowStatusResponse | None,
+    summary="Retrieve the latest persisted workflow execution for a ticket (read-only)",
+)
+def get_latest_ticket_workflow(
+    ticket_id: str,
+    db: Session = Depends(get_db),
+) -> WorkflowStatusResponse | None:
+    try:
+        return workflow_service.get_latest_workflow_for_ticket(db, ticket_id)
     except Exception as exc:
         raise _handle_workflow_errors(exc) from exc
 

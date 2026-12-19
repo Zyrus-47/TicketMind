@@ -5,6 +5,7 @@ import { INTENT_LABELS, ROLE_META } from '../data/seed';
 import { RoleId } from '../data/types';
 import { useOpsStore } from '../store/useOpsStore';
 import { MOTION_TRANSITIONS, THEME_TOKENS } from '../theme/tokens';
+import { ModeToggle } from './ui/ModeToggle';
 import { SlaIndicator } from './ui/Primitives';
 
 export const TicketPicker: React.FC = () => {
@@ -33,7 +34,7 @@ export const TicketPicker: React.FC = () => {
           <div className="flex items-center gap-2 text-xs text-secondary">
             <span className="font-semibold text-primary">TicketMind</span>
             <span>·</span>
-            <span>TBO operations</span>
+            <span>Demo mode (static data)</span>
           </div>
 
           {/* Role Switcher - Mobile View */}
@@ -55,6 +56,8 @@ export const TicketPicker: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          <ModeToggle />
+
           {/* Role Switcher - Desktop View */}
           <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn bg-surface border border-subtle text-xs text-secondary">
             <User size={THEME_TOKENS.icon.size} strokeWidth={THEME_TOKENS.icon.strokeWidth} />

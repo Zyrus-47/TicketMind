@@ -232,6 +232,26 @@ def get_workflow_execution(db: Session, thread_id: str) -> WorkflowStatusRespons
     return _row_to_response(execution, duplicate_reused=False)
 
 
+def get_latest_workflow_for_ticket(
+    db: Session,
+    ticket_id: str,
+) -> WorkflowStatusResponse | None:
+    """Return the latest persisted workflow execution for a ticket (read-only)."""
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None:
+        raise TicketNotFoundError(f"Ticket '{ticket_id}' not found.")
+
+    row = db.scalars(
+        select(WorkflowExecution)
+        .where(WorkflowExecution.ticket_id == ticket_id)
+        .order_by(WorkflowExecution.created_at.desc())
+        .limit(1)
+    ).first()
+    if row is None:
+        return None
+    return _row_to_response(row, duplicate_reused=False)
+
+
 def resume_ticket_workflow(
     db: Session,
     thread_id: str,

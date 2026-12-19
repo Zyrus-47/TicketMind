@@ -25,6 +25,7 @@ import { useOpsStore } from '../store/useOpsStore';
 import { MOTION_TRANSITIONS, THEME_TOKENS } from '../theme/tokens';
 import { AgentPanes } from './AgentPanes';
 import { AnimatedCheckmark } from './ui/AnimatedCheckmark';
+import { ModeToggle } from './ui/ModeToggle';
 import { ModalShell, SkeletonBlock, StatusPill } from './ui/Primitives';
 
 interface WorkspaceProps {
@@ -205,8 +206,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({ ticketId }) => {
           )}
         </div>
 
-        {/* Right: Replay Button, Role Selector + Role Actions */}
+        {/* Right: Mode Toggle, Replay Button, Role Selector + Role Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <ModeToggle compact />
           {/* Replay Streams Button */}
           <button
             type="button"

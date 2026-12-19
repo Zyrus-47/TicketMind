@@ -1,13 +1,18 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, LayoutGroup } from 'framer-motion';
 import { InsightsModal } from './components/InsightsModal';
+import { LiveTicketPicker } from './components/LiveTicketPicker';
+import { LiveWorkspace } from './components/LiveWorkspace';
 import { SidebarRail } from './components/SidebarRail';
 import { TicketPicker } from './components/TicketPicker';
 import { Workspace } from './components/Workspace';
 import { ToastStack } from './components/ui/Primitives';
+import { useLiveStore } from './store/useLiveStore';
 import { useOpsStore } from './store/useOpsStore';
 
 export const App: React.FC = () => {
+  const appMode = useLiveStore((s) => s.appMode);
+  const selectedLiveTicketId = useLiveStore((s) => s.selectedLiveTicketId);
   const selectedTicketId = useOpsStore((s) => s.selectedTicketId);
   const toggleSidebar = useOpsStore((s) => s.toggleSidebar);
   const toasts = useOpsStore((s) => s.toasts);
@@ -32,15 +37,23 @@ export const App: React.FC = () => {
 
       {/* Main Two-Step Workflow Container */}
       <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
-        <LayoutGroup>
-          <AnimatePresence mode="wait">
-            {selectedTicketId === null ? (
-              <TicketPicker key="picker" />
-            ) : (
-              <Workspace key={selectedTicketId} ticketId={selectedTicketId} />
-            )}
-          </AnimatePresence>
-        </LayoutGroup>
+        {appMode === 'live' ? (
+          selectedLiveTicketId === null ? (
+            <LiveTicketPicker key="live-picker" />
+          ) : (
+            <LiveWorkspace key={`live-${selectedLiveTicketId}`} />
+          )
+        ) : (
+          <LayoutGroup>
+            <AnimatePresence mode="wait">
+              {selectedTicketId === null ? (
+                <TicketPicker key="picker" />
+              ) : (
+                <Workspace key={selectedTicketId} ticketId={selectedTicketId} />
+              )}
+            </AnimatePresence>
+          </LayoutGroup>
+        )}
       </main>
 
       {/* Insights & Escalation Queue Modal */}

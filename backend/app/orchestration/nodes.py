@@ -81,10 +81,39 @@ def _is_retryable_error(exc: Exception) -> bool:
     return isinstance(exc, LLMUnavailableError)
 
 
+def _emit_event(
+    config: RunnableConfig,
+    event_type: str,
+    *,
+    ticket_id: str,
+    node: str | None = None,
+    status: str | None = None,
+    data: dict[str, Any] | None = None,
+) -> None:
+    """Push a real-time structured event to an optional SSE event_sink in configurable."""
+    sink = config.get("configurable", {}).get("event_sink")
+    if sink is None:
+        return
+    thread_id = str(config.get("configurable", {}).get("thread_id", ""))
+    sink(
+        {
+            "event": event_type,
+            "thread_id": thread_id,
+            "ticket_id": ticket_id,
+            "node": node,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": status,
+            "data": data or {},
+        }
+    )
+
+
 def _run_with_bounded_retry(
     fn: Callable[[], T],
     *,
     config: RunnableConfig,
+    node_name: str,
+    ticket_id: str,
 ) -> tuple[T, int]:
     """Execute fn with bounded retries and exponential backoff for transient errors only.
 
@@ -105,6 +134,20 @@ def _run_with_bounded_retry(
                 raise
             attempt += 1
             sleep_sec = backoff_base * (2 ** (attempt - 1))
+            _emit_event(
+                config,
+                "retry_started",
+                ticket_id=ticket_id,
+                node=node_name,
+                status="retrying",
+                data={
+                    "attempt": attempt + 1,
+                    "max_attempts": max_retries + 1,
+                    "backoff_seconds": sleep_sec,
+                    "error_type": type(exc).__name__,
+                    "message": str(exc),
+                },
+            )
             if sleep_sec > 0:
                 time.sleep(sleep_sec)
 
@@ -126,6 +169,7 @@ def load_ticket_node(
 ) -> dict[str, Any]:
     """Step 1: Load and validate the ticket from PostgreSQL."""
     ticket_id = state["ticket_id"]
+    _emit_event(config, "node_started", ticket_id=ticket_id, node="load_ticket", status="running")
     with _node_db_session(config) as db:
         ticket = db.scalars(
             select(Ticket)
@@ -192,6 +236,7 @@ def context_keeper_node(
     include_internal = bool(state.get("include_internal_context", True))
     reuse_existing = bool(state.get("reuse_existing_results", False))
     configurable = config.get("configurable", {})
+    _emit_event(config, "node_started", ticket_id=ticket_id, node="context_keeper", status="running")
 
     try:
         def _exec():
@@ -212,7 +257,9 @@ def context_keeper_node(
                     api_key_override=configurable.get("api_key_override"),
                 )
 
-        output, retries = _run_with_bounded_retry(_exec, config=config)
+        output, retries = _run_with_bounded_retry(
+            _exec, config=config, node_name="context_keeper", ticket_id=ticket_id
+        )
         return {
             "context_output": output.model_dump(mode="json"),
             "completed_nodes": ["context_keeper"],
@@ -244,6 +291,7 @@ def intent_classifier_node(
         else None
     )
     configurable = config.get("configurable", {})
+    _emit_event(config, "node_started", ticket_id=ticket_id, node="intent_classifier", status="running")
 
     try:
         def _exec():
@@ -266,7 +314,9 @@ def intent_classifier_node(
                     api_key_override=configurable.get("api_key_override"),
                 )
 
-        output, retries = _run_with_bounded_retry(_exec, config=config)
+        output, retries = _run_with_bounded_retry(
+            _exec, config=config, node_name="intent_classifier", ticket_id=ticket_id
+        )
         return {
             "intent_output": output.model_dump(mode="json"),
             "completed_nodes": ["intent_classifier"],
@@ -318,6 +368,7 @@ def investigation_node(
     include_supplier = bool(state.get("include_supplier_messages", True))
     reuse_existing = bool(state.get("reuse_existing_results", False))
     configurable = config.get("configurable", {})
+    _emit_event(config, "node_started", ticket_id=ticket_id, node="investigation", status="running")
 
     try:
         def _exec():
@@ -339,7 +390,9 @@ def investigation_node(
                     api_key_override=configurable.get("api_key_override"),
                 )
 
-        output, retries = _run_with_bounded_retry(_exec, config=config)
+        output, retries = _run_with_bounded_retry(
+            _exec, config=config, node_name="investigation", ticket_id=ticket_id
+        )
         return {
             "investigation_output": output.model_dump(mode="json"),
             "completed_nodes": ["investigation"],
@@ -369,6 +422,7 @@ def routing_agent_node(
 ) -> dict[str, Any]:
     """Step 5a (Parallel): Run Agent 4 (Deterministic Routing Agent — zero LLM calls)."""
     ticket_id = state["ticket_id"]
+    _emit_event(config, "node_started", ticket_id=ticket_id, node="routing_agent", status="running")
     try:
         with _node_db_session(config) as db:
             output = agent_service.execute_routing_agent(db, ticket_id)
@@ -394,6 +448,7 @@ def sla_sentinel_node(
     ticket_id = state["ticket_id"]
     configurable = config.get("configurable", {})
     fixed_now = configurable.get("fixed_now")
+    _emit_event(config, "node_started", ticket_id=ticket_id, node="sla_sentinel", status="running")
     try:
         with _node_db_session(config) as db:
             output = agent_service.execute_sla_sentinel(db, ticket_id, now=fixed_now)
@@ -494,7 +549,9 @@ def consolidate_node(
     config: RunnableConfig,
 ) -> dict[str, Any]:
     """Step 6: Consolidate all five agent outputs and determine required human approvals."""
-    del config
+    _emit_event(
+        config, "node_started", ticket_id=state["ticket_id"], node="consolidate", status="running"
+    )
     completed = list(state.get("completed_nodes") or [])
     if "consolidate" not in completed:
         completed.append("consolidate")
