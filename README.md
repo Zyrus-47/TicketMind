@@ -1,6 +1,6 @@
 # TicketMind — AI-Powered Multi-Agent Travel Agency Ticket Management System
 
-> **Public Demo:** `[Public Demo URL — Pending Deployment]` *(Static Public Demo Mode works 100% client-side with zero backend, database, or API key required.)*
+> **Live Public Demo:** [https://tbo-opal.vercel.app/](https://tbo-opal.vercel.app/) *(Static Public Demo Mode works 100% client-side with zero backend, database, or API key required.)*
 
 ---
 
@@ -180,17 +180,23 @@ TicketMind **never** transfers ticket ownership, escalates tickets, or sends ext
 | Network requests to FastAPI | **0 requests** | Real REST + SSE calls to `VITE_API_BASE_URL` |
 | 5-Agent Panels | Precomputed static outputs for 5 B2B travel cases | Live Gemini + deterministic LangGraph execution |
 | Human Approval Flow | Interactive local simulation (resettable anytime) | Real LangGraph checkpoint resume + PostgreSQL writes |
-| Intended Deployment | Public static website (Render Static Sites) | Local developer / self-hosted environment |
+| Intended Deployment | Public static website ([Vercel](https://tbo-opal.vercel.app/) / Render Static Sites) | Local developer / self-hosted environment |
 
 ---
 
-## 12. Visual Reference & Workspace Layout
+## 12. Screenshots & Workspace Layout
 
 TicketMind uses a pure-neutral dark split-pane workspace (`#0D0D0D` canvas, `#171717` cards, `#212121` elevated surfaces):
-1. **Case Picker View** — Filter tickets by status, priority, and region (`DemoTicketPicker` in Demo Mode; paginated PostgreSQL `LiveTicketPicker` in Live AI Mode) with a top-right `Live AI | Demo` mode toggle.
-2. **Split Investigation Workspace (40/60)** —
+1. **Case Picker View** — Full-width 3-column ticket grid with status, priority, and region filters (`DemoTicketPicker` in Demo Mode; paginated `LiveTicketPicker` in Live AI Mode) and a top-right `Live AI | Demo` mode toggle.
+2. **Split Investigation Workspace (32/68)** —
    - **Left Pane:** Ticket details, agency/customer cards, booking/payment/cancellation ledger, external vs. internal messages, locked supplier side threads (with lock icons), and chronological audit timeline.
    - **Right Pane:** Workflow execution banner, conditional Human Approval Gate (shown only when actions are pending), and all **5 collapsible Agent Panels** (Context Keeper, Intent Classifier, Investigation Agent with separate Verified DB Evidence & AI Hypothesis sections, Routing Agent with 40/25/20/15 factor breakdown, and SLA Sentinel).
+
+### Case Picker (Live AI Operations)
+![TicketMind Case Picker](docs/screenshots/case-picker.png)
+
+### Split Investigation Workspace (Live Gemini Multi-Agent Execution & Approved Actions)
+![TicketMind Live Multi-Agent Workspace](docs/screenshots/live-workspace.jpg)
 
 ---
 
@@ -360,15 +366,15 @@ npm run build
 
 ---
 
-## 21. Public Static Deployment (Render Static Sites)
+## 21. Public Static Deployment (Vercel / Render Static Sites)
 
-The repository includes [`render.yaml`](render.yaml) and [`public/_redirects`](public/_redirects) for zero-backend static hosting:
+The live static demo is deployed at **[https://tbo-opal.vercel.app/](https://tbo-opal.vercel.app/)**. The repository also includes [`render.yaml`](render.yaml) and [`public/_redirects`](public/_redirects) for zero-backend static hosting:
 
+- **Live Public Demo:** [https://tbo-opal.vercel.app/](https://tbo-opal.vercel.app/)
 - **Build Command:** `npm ci && npm run build`
 - **Publish Directory:** `dist`
 - **Environment Variable:** `VITE_DEFAULT_APP_MODE=demo`
 - **SPA Fallback Rewrite:** `/* -> /index.html`
-- **Public Demo Link:** `[Public Demo URL — Pending Deployment]`
 
 No FastAPI service, PostgreSQL database, or Gemini API key is deployed publicly. Visitors explore Public Demo Mode immediately, and clicking **Live AI** displays clear local installation instructions.
 
@@ -378,5 +384,5 @@ No FastAPI service, PostgreSQL database, or Gemini API key is deployed publicly.
 
 - **No Authentication / RBAC Layer Yet:** Approval endpoints (`/apply`, `/resume`) enforce explicit `approved=true` / `decision="approve"` payloads and audit logging, but do not yet verify JWT/OAuth operator identities. Live AI Mode is intended for local or authenticated private-network deployments until operator auth is added.
 - **No Outbound Email/SMTP Dispatch:** External customer and supplier replies are drafted and logged in the database rather than automatically transmitted via an SMTP or mail provider.
-- **Live PostgreSQL + Gemini E2E Verification:** Automated test suites run against isolated SQLite + mocked Gemini responses (with offline PostgreSQL Alembic DDL verified via `alembic upgrade head --sql`). Running a live end-to-end workflow requires configuring a local PostgreSQL server and personal `GEMINI_API_KEY` in `backend/.env`.
+- **Database Verification Scope:** Automated test suites and live Gemini (`gemini-3.5-flash-lite`) end-to-end runs were verified locally with Alembic-migrated SQLite, and PostgreSQL DDL was verified offline via `alembic upgrade head --sql`. Production deployments should point `DATABASE_URL` to PostgreSQL 15+ and run `alembic upgrade head`.
 - **Single-Node In-Process SSE Streaming:** SSE streams run inside FastAPI's async worker process; multi-replica horizontal scaling would require an external pub/sub broker.
