@@ -9,7 +9,7 @@ import {
   Clock,
   Shield,
 } from 'lucide-react';
-import { Ticket } from '../types/opsdesk';
+import { Ticket } from '../types/ticketmind';
 
 interface HomeViewProps {
   tickets: Ticket[];
@@ -82,7 +82,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ tickets, onLaunchJourney, on
       {/* Top Header */}
       <div className="stagger-item stagger-1 rounded-card bg-surface border border-subtle p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-medium text-secondary">OpsDesk · TBO Operations Platform</div>
+          <div className="text-xs font-medium text-secondary">TicketMind · TBO Operations Platform</div>
           <h1 className="text-xl sm:text-2xl font-semibold text-primary tracking-tight">
             Context-linked B2B travel operations
           </h1>

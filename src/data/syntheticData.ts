@@ -7,7 +7,7 @@ import {
   RoleProfile,
   ThemeAggregate,
   Ticket,
-} from '../types/opsdesk';
+} from '../types/ticketmind';
 
 export const ROLES: RoleProfile[] = [
   {

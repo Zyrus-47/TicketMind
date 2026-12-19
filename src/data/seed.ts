@@ -269,7 +269,7 @@ export const SEED_TICKETS: Ticket[] = [
       badge: 'Problem 1 · Context & TBOH linkage',
       traditionalFailure:
         'Agency contacts support 3 times about the same $4,850 refund; old system opens 3 isolated tickets with no history.',
-      opsDeskResolution:
+      ticketMindResolution:
         'Context Keeper auto-classifies intent (Refund delay) and natively links TBO-77102 & TBO-77890 via TBOH-88421.',
       demoActionHint:
         'Inspect Context Keeper on the right, then click "Insert macro" or "Flag as product issue" to close the feedback loop.',
@@ -302,7 +302,7 @@ export const SEED_TICKETS: Ticket[] = [
       badge: 'Problem 2 · Multi-factor routing & ownership',
       traditionalFailure:
         'Hardcoded FIFO/LIFO queues route only by basic country ID, ignoring shift windows, agent workload, or specialist ranking.',
-      opsDeskResolution:
+      ticketMindResolution:
         'Routing Agent dynamically evaluates APAC shift window, P1 priority, agent load (2/5 vs 4/5), and rank #1 specialty.',
       demoActionHint:
         'Watch the 4-step audit trail in Routing Agent (Pane 2), then click "Accept routing" or "Override" to test human-in-the-loop control.',
@@ -335,7 +335,7 @@ export const SEED_TICKETS: Ticket[] = [
       badge: 'Problem 3 · Resilient supplier side threads',
       traditionalFailure:
         'Side-conversation recipients default to the ticket group and break or misroute replies when a ticket is transferred.',
-      opsDeskResolution:
+      ticketMindResolution:
         'Explicit recipient list is decoupled from ticket group; transferring the ticket retains supplier contacts and adds the new owner.',
       demoActionHint:
         'Check "Side thread: Supplier" recipients on the left, then click "Transfer" in the top bar and select Lucas Meyer (EUR).',
@@ -368,7 +368,7 @@ export const SEED_TICKETS: Ticket[] = [
       badge: 'Problem 4 · Travel-aware SLA & direct EM escalation',
       traditionalFailure:
         'One-size-fits-all 24h SLA ignores approaching LCD/check-in cutoffs, and escalation only adds followers or sends email triggers.',
-      opsDeskResolution:
+      ticketMindResolution:
         'SLA Sentinel compresses deadline by LCD proximity (3h left, 88% used) and provides a first-class Escalate action to the EM queue.',
       demoActionHint:
         'Inspect SLA Sentinel (Pane 3), then click "Escalate to manager" to transfer ownership directly to Rajesh Mehta (EM).',

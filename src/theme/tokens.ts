@@ -1,5 +1,5 @@
 /**
- * Centralized theme tokens for OpsDesk (pure neutral dark palette, zero blue tint).
+ * Centralized theme tokens for TicketMind (pure neutral dark palette, zero blue tint).
  * All colors, spacing, radii, icon props, and motion curves are referenced from here
  * and mapped to CSS custom properties in src/index.css.
  */

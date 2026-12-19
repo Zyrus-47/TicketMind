@@ -1,4 +1,4 @@
-# OpsDesk for TBO — Two-Step B2B Travel Operations Demo
+# TicketMind for TBO — Two-Step B2B Travel Operations Demo
 
 Minimal, pure-neutral B2B travel ticketing interface built with React, TypeScript, Zustand, Framer Motion, and Tailwind CSS.
 

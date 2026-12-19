@@ -10,7 +10,7 @@ import {
   PanelLeftOpen,
   X,
 } from 'lucide-react';
-import { RoleId, RoleProfile } from '../types/opsdesk';
+import { RoleId, RoleProfile } from '../types/ticketmind';
 import { ROLES } from '../data/syntheticData';
 
 export type NavTab = 'home' | 'tickets' | 'agents' | 'insights' | 'settings';
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <span className="text-sm font-semibold text-primary tracking-tight whitespace-nowrap">
-              OpsDesk
+              TicketMind
             </span>
             <span className="ml-2 text-xs text-secondary whitespace-nowrap">TBO</span>
           </div>

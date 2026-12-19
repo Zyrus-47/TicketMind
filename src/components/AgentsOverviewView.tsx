@@ -11,7 +11,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { OPS_AGENTS } from '../data/syntheticData';
-import { Ticket } from '../types/opsdesk';
+import { Ticket } from '../types/ticketmind';
 
 interface AgentsOverviewViewProps {
   tickets: Ticket[];

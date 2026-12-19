@@ -40,7 +40,7 @@ export const SidebarRail: React.FC = () => {
               collapsed ? 'w-0 opacity-0' : 'w-auto opacity-100 pl-1.5'
             }`}
           >
-            OpsDesk
+            TicketMind
           </span>
           <button
             type="button"

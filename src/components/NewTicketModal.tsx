@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link2, Calendar, Building2, X } from 'lucide-react';
 import { AGENCIES, INTENT_TAXONOMY } from '../data/syntheticData';
-import { IntentCode, Priority, RoleProfile } from '../types/opsdesk';
+import { IntentCode, Priority, RoleProfile } from '../types/ticketmind';
 
 interface NewTicketModalProps {
   isOpen: boolean;

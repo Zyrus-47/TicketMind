@@ -27,7 +27,7 @@ export interface ProblemDemoMeta {
   problemNumber: number;
   badge: string;
   traditionalFailure: string;
-  opsDeskResolution: string;
+  ticketMindResolution: string;
   demoActionHint: string;
   focusArea: 'context' | 'routing' | 'side_thread' | 'sla';
 }

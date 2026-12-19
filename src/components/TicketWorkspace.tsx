@@ -31,7 +31,7 @@ import {
   RoleProfile,
   Ticket,
   TicketStatus,
-} from '../types/opsdesk';
+} from '../types/ticketmind';
 import { INTENT_TAXONOMY, OPS_AGENTS } from '../data/syntheticData';
 
 export type QueueViewMode =

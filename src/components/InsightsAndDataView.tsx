@@ -10,7 +10,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { THEME_AGGREGATES } from '../data/syntheticData';
-import { Ticket } from '../types/opsdesk';
+import { Ticket } from '../types/ticketmind';
 
 interface InsightsAndDataViewProps {
   tickets: Ticket[];
@@ -45,7 +45,7 @@ export const InsightsAndDataView: React.FC<InsightsAndDataViewProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opsdesk-tbo-uncapped-export-${Date.now()}.json`;
+      a.download = `ticketmind-tbo-uncapped-export-${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setExportStatus(
@@ -89,7 +89,7 @@ export const InsightsAndDataView: React.FC<InsightsAndDataViewProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `opsdesk-tbo-ops-extract-${Date.now()}.csv`;
+      a.download = `ticketmind-tbo-ops-extract-${Date.now()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       setExportStatus(`Exported CSV extract (${tickets.length} live cases · no 3K row cap)`);

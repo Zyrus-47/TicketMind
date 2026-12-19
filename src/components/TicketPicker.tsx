@@ -31,7 +31,7 @@ export const TicketPicker: React.FC = () => {
       <div className="max-w-4xl w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
           <div className="flex items-center gap-2 text-xs text-secondary">
-            <span className="font-semibold text-primary">OpsDesk</span>
+            <span className="font-semibold text-primary">TicketMind</span>
             <span>·</span>
             <span>TBO operations</span>
           </div>
