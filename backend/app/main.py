@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
 from app.database import reset_engine
-from app.routers import agents, bookings, customers, health, tickets
+from app.routers import agents, bookings, customers, health, tickets, workflows
 from app.services.sla_monitor import start_sla_scheduler, stop_sla_scheduler
 
 
@@ -59,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(bookings.router)
     app.include_router(customers.router)
     app.include_router(agents.router)
+    app.include_router(workflows.router)
 
     return app
 

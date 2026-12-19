@@ -21,6 +21,8 @@ from app.models import (
     Booking,
     Cancellation,
     Customer,
+    LangGraphCheckpoint,
+    LangGraphCheckpointWrite,
     Message,
     Payment,
     RoutingDecision,
@@ -30,6 +32,7 @@ from app.models import (
     Ticket,
     TimelineEvent,
     User,
+    WorkflowExecution,
 )
 
 
@@ -45,6 +48,9 @@ def clear_database(db: Session) -> None:
     db.flush()
 
     for model in (
+        LangGraphCheckpointWrite,
+        LangGraphCheckpoint,
+        WorkflowExecution,
         AgentResult,
         RoutingDecision,
         TimelineEvent,

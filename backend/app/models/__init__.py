@@ -23,6 +23,11 @@ from app.models.ticket import (
     TimelineEvent,
 )
 from app.models.travel import Booking, Cancellation, Payment
+from app.models.workflow import (
+    LangGraphCheckpoint,
+    LangGraphCheckpointWrite,
+    WorkflowExecution,
+)
 
 __all__ = [
     "Agency",
@@ -32,6 +37,8 @@ __all__ = [
     "Cancellation",
     "CancellationStatus",
     "Customer",
+    "LangGraphCheckpoint",
+    "LangGraphCheckpointWrite",
     "Message",
     "MessageVisibility",
     "Payment",
@@ -49,4 +56,5 @@ __all__ = [
     "TimelineEvent",
     "User",
     "UserRole",
+    "WorkflowExecution",
 ]
