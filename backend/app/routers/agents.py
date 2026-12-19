@@ -19,7 +19,19 @@ from app.agents.llm.client import (
     LLMQuotaError,
     LLMUnavailableError,
 )
+from app.agents.routing.schemas import (
+    ApplyRoutingRequest,
+    ApplyRoutingResponse,
+    RoutingOutput,
+    RoutingRequest,
+)
 from app.agents.shared.schemas import AgentResultsResponse
+from app.agents.sla_sentinel.schemas import (
+    ActiveSlaListResponse,
+    ApplyEscalationRequest,
+    ApplyEscalationResponse,
+    SlaOutput,
+)
 from app.database import get_db
 from app.services import agent_service
 
@@ -46,6 +58,8 @@ def _handle_agent_errors(exc: Exception) -> HTTPException:
         return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     if isinstance(exc, agent_service.MissingPrerequisitesError):
         return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    if isinstance(exc, agent_service.AgentActionValidationError):
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     if isinstance(exc, LLMQuotaError):
         return HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc))
     if isinstance(exc, (LLMConfigurationError, LLMUnavailableError)):
@@ -138,6 +152,86 @@ def run_investigation_agent(
             intent_llm=intent_llm,
             api_key_override=x_gemini_api_key,
         )
+    except Exception as exc:
+        raise _handle_agent_errors(exc) from exc
+
+
+@router.post(
+    "/route/{ticket_id}",
+    response_model=RoutingOutput,
+    summary="Generate deterministic routing recommendation (does not change ownership)",
+)
+def run_routing_agent(
+    ticket_id: str,
+    payload: RoutingRequest | None = Body(default=None),
+    db: Session = Depends(get_db),
+) -> RoutingOutput:
+    preferred_region = payload.preferred_region if payload is not None else None
+    try:
+        return agent_service.execute_routing_agent(
+            db,
+            ticket_id,
+            preferred_region=preferred_region,
+        )
+    except Exception as exc:
+        raise _handle_agent_errors(exc) from exc
+
+
+@router.post(
+    "/route/{ticket_id}/apply",
+    response_model=ApplyRoutingResponse,
+    summary="Explicitly apply approved routing recommendation or manual override",
+)
+def apply_routing(
+    ticket_id: str,
+    payload: ApplyRoutingRequest,
+    db: Session = Depends(get_db),
+) -> ApplyRoutingResponse:
+    try:
+        return agent_service.apply_routing_decision(db, ticket_id, request=payload)
+    except Exception as exc:
+        raise _handle_agent_errors(exc) from exc
+
+
+@router.get(
+    "/sla/active",
+    response_model=ActiveSlaListResponse,
+    summary="List active tickets with latest stored SLA Sentinel evaluations (read-only)",
+)
+def get_active_sla_tickets(db: Session = Depends(get_db)) -> ActiveSlaListResponse:
+    try:
+        return agent_service.list_active_tickets_sla(db)
+    except Exception as exc:
+        raise _handle_agent_errors(exc) from exc
+
+
+@router.post(
+    "/sla/{ticket_id}",
+    response_model=SlaOutput,
+    summary="Evaluate travel-aware SLA deadlines and escalation recommendation",
+)
+def run_sla_sentinel(
+    ticket_id: str,
+    db: Session = Depends(get_db),
+) -> SlaOutput:
+    try:
+        return agent_service.execute_sla_sentinel(db, ticket_id)
+    except Exception as exc:
+        raise _handle_agent_errors(exc) from exc
+
+
+@router.post(
+    "/escalate/{ticket_id}/apply",
+    response_model=ApplyEscalationResponse,
+    summary="Explicitly apply a human-approved escalation",
+)
+def apply_ticket_escalation(
+    ticket_id: str,
+    payload: ApplyEscalationRequest,
+    db: Session = Depends(get_db),
+) -> ApplyEscalationResponse:
+    try:
+        return agent_service.apply_escalation(db, ticket_id, request=payload)
     except Exception as exc:
         raise _handle_agent_errors(exc) from exc
 

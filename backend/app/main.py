@@ -12,12 +12,17 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import get_settings
 from app.database import reset_engine
 from app.routers import agents, bookings, customers, health, tickets
+from app.services.sla_monitor import start_sla_scheduler, stop_sla_scheduler
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    yield
-    reset_engine()
+    start_sla_scheduler()
+    try:
+        yield
+    finally:
+        stop_sla_scheduler()
+        reset_engine()
 
 
 def create_app() -> FastAPI:

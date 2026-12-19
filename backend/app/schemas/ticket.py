@@ -75,6 +75,7 @@ class RoutingDecisionOut(ORMBase):
     priority_evaluated: str
     agent_load_snapshot: str | None = None
     agent_rank_snapshot: int | None = None
+    routing_score: float | None = None
     factors: list[dict[str, str]] = []
     reason: str
     is_override: bool

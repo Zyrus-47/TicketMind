@@ -57,8 +57,15 @@ class User(Base):
     current_load: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     max_load: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
     availability: Mapped[str] = mapped_column(String(24), nullable=False, default="Available")
+    on_shift: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     shift_window: Mapped[str] = mapped_column(String(64), nullable=False, default="09:00-18:00 UTC")
     specialties: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    supported_priorities: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=lambda: ["Low", "Medium", "High", "Critical"]
+    )
+    last_assigned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False

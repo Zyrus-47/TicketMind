@@ -45,6 +45,8 @@ class Settings:
     db_echo: bool
     gemini_api_key: str
     gemini_model: str
+    sla_monitor_enabled: bool
+    sla_monitor_interval_seconds: int
 
     @property
     def has_gemini_api_key(self) -> bool:
@@ -86,4 +88,6 @@ def get_settings() -> Settings:
         db_echo=_parse_bool(os.getenv("DB_ECHO"), default=False),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        sla_monitor_enabled=_parse_bool(os.getenv("SLA_MONITOR_ENABLED"), default=False),
+        sla_monitor_interval_seconds=int(os.getenv("SLA_MONITOR_INTERVAL_SECONDS", "300")),
     )

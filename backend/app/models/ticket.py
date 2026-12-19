@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -267,6 +268,7 @@ class RoutingDecision(Base):
     priority_evaluated: Mapped[str] = mapped_column(String(24), nullable=False)
     agent_load_snapshot: Mapped[str | None] = mapped_column(String(32), nullable=True)
     agent_rank_snapshot: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    routing_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     factors: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False, default=list)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     is_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
