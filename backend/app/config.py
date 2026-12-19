@@ -92,7 +92,7 @@ def get_settings() -> Settings:
         database_url=database_url,
         db_echo=_parse_bool(os.getenv("DB_ECHO"), default=False),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         sla_monitor_enabled=_parse_bool(os.getenv("SLA_MONITOR_ENABLED"), default=False),
         sla_monitor_interval_seconds=int(os.getenv("SLA_MONITOR_INTERVAL_SECONDS", "300")),
     )

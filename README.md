@@ -228,7 +228,7 @@ TicketMind uses a pure-neutral dark split-pane workspace (`#0D0D0D` canvas, `#17
    ```env
    DATABASE_URL=postgresql+psycopg2://postgres:your_local_password@localhost:5432/ticketmind
    GEMINI_API_KEY=your_gemini_api_key
-   GEMINI_MODEL=gemini-2.5-flash
+   GEMINI_MODEL=gemini-3.5-flash-lite
    ```
 3. **Security Note:** Never commit `backend/.env` or place `GEMINI_API_KEY` in frontend `.env` files, Vite variables (`VITE_*`), or browser storage.
 

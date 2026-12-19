@@ -49,7 +49,7 @@ def resolve_gemini_credentials(
     api_key = (api_key_override if api_key_override is not None else settings.gemini_api_key).strip()
     model_name = (model_override if model_override is not None else settings.gemini_model).strip()
     if not model_name:
-        model_name = "gemini-2.5-flash"
+        model_name = "gemini-3.5-flash-lite"
 
     if api_key.lower() in _PLACEHOLDER_KEYS:
         raise LLMConfigurationError(
@@ -102,6 +102,11 @@ def invoke_structured_llm(
         if _is_quota_error(exc):
             raise LLMQuotaError(
                 "Gemini API quota or rate limit was exceeded. Please wait or verify your API billing/quota."
+            ) from exc
+        if "modelnotfound" in type(exc).__name__.lower() or "404" in str(exc):
+            raise LLMUnavailableError(
+                f"Configured Gemini model is unavailable ({type(exc).__name__}). "
+                "Update GEMINI_MODEL in backend/.env (e.g. gemini-3.5-flash-lite)."
             ) from exc
         raise LLMUnavailableError(
             f"Gemini API request failed ({type(exc).__name__}). Verify network access and API key."
