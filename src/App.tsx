@@ -1,19 +1,19 @@
 import React, { useEffect } from 'react';
-import { AnimatePresence, LayoutGroup } from 'framer-motion';
+import { DemoTicketPicker } from './components/DemoTicketPicker';
+import { DemoWorkspace } from './components/DemoWorkspace';
 import { InsightsModal } from './components/InsightsModal';
 import { LiveTicketPicker } from './components/LiveTicketPicker';
 import { LiveWorkspace } from './components/LiveWorkspace';
 import { SidebarRail } from './components/SidebarRail';
-import { TicketPicker } from './components/TicketPicker';
-import { Workspace } from './components/Workspace';
 import { ToastStack } from './components/ui/Primitives';
+import { useDemoWorkflowStore } from './store/useDemoWorkflowStore';
 import { useLiveStore } from './store/useLiveStore';
 import { useOpsStore } from './store/useOpsStore';
 
 export const App: React.FC = () => {
   const appMode = useLiveStore((s) => s.appMode);
   const selectedLiveTicketId = useLiveStore((s) => s.selectedLiveTicketId);
-  const selectedTicketId = useOpsStore((s) => s.selectedTicketId);
+  const selectedDemoTicketId = useDemoWorkflowStore((s) => s.selectedDemoTicketId);
   const toggleSidebar = useOpsStore((s) => s.toggleSidebar);
   const toasts = useOpsStore((s) => s.toasts);
   const dismissToast = useOpsStore((s) => s.dismissToast);
@@ -43,16 +43,10 @@ export const App: React.FC = () => {
           ) : (
             <LiveWorkspace key={`live-${selectedLiveTicketId}`} />
           )
+        ) : selectedDemoTicketId === null ? (
+          <DemoTicketPicker key="demo-picker" />
         ) : (
-          <LayoutGroup>
-            <AnimatePresence mode="wait">
-              {selectedTicketId === null ? (
-                <TicketPicker key="picker" />
-              ) : (
-                <Workspace key={selectedTicketId} ticketId={selectedTicketId} />
-              )}
-            </AnimatePresence>
-          </LayoutGroup>
+          <DemoWorkspace key={`demo-${selectedDemoTicketId}`} />
         )}
       </main>
 

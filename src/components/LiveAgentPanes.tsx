@@ -8,8 +8,8 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
-import { LiveAgentKey, LiveNodeStatus } from '../api/types';
-import { useLiveStore } from '../store/useLiveStore';
+import { ApiResumeWorkflowRequest, LiveAgentKey, LiveNodeStatus } from '../api/types';
+import { LiveWorkflowState, useLiveStore } from '../store/useLiveStore';
 import { THEME_TOKENS } from '../theme/tokens';
 import { SkeletonBlock } from './ui/Primitives';
 
@@ -78,10 +78,27 @@ const LiveStatusBadge: React.FC<{ status: LiveNodeStatus }> = ({ status }) => {
   );
 };
 
-export const LiveAgentPanes: React.FC = () => {
-  const workflow = useLiveStore((s) => s.workflow);
-  const recoverWorkflowState = useLiveStore((s) => s.recoverWorkflowState);
-  const resumeLiveWorkflow = useLiveStore((s) => s.resumeLiveWorkflow);
+export interface LiveAgentPanesProps {
+  mode?: 'live' | 'demo';
+  workflowOverride?: LiveWorkflowState;
+  onResumeOverride?: (payload: ApiResumeWorkflowRequest) => void | Promise<void>;
+  onRecoverOverride?: () => void | Promise<void>;
+}
+
+export const LiveAgentPanes: React.FC<LiveAgentPanesProps> = ({
+  mode = 'live',
+  workflowOverride,
+  onResumeOverride,
+  onRecoverOverride,
+}) => {
+  const liveWorkflow = useLiveStore((s) => s.workflow);
+  const liveRecover = useLiveStore((s) => s.recoverWorkflowState);
+  const liveResume = useLiveStore((s) => s.resumeLiveWorkflow);
+
+  const workflow = workflowOverride ?? liveWorkflow;
+  const recoverWorkflowState = onRecoverOverride ?? liveRecover;
+  const resumeLiveWorkflow = onResumeOverride ?? liveResume;
+  const isDemo = mode === 'demo';
 
   const [collapsed, setCollapsed] = useState<Record<LiveAgentKey, boolean>>({
     context_keeper: false,
@@ -601,7 +618,9 @@ export const LiveAgentPanes: React.FC = () => {
         <div className="rounded-card bg-surface border border-subtle p-3 space-y-2 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-semibold text-primary">LangGraph Workflow</span>
+              <span className="font-semibold text-primary">
+                {isDemo ? 'Demo Mode · Precomputed 5-Agent Workflow' : 'LangGraph Workflow'}
+              </span>
               {workflow.threadId && (
                 <span className="font-mono text-[11px] text-secondary truncate">
                   {workflow.threadId}
@@ -609,10 +628,15 @@ export const LiveAgentPanes: React.FC = () => {
               )}
             </div>
             <div className="flex items-center gap-2">
+              {isDemo && (
+                <span className="px-2 py-0.5 rounded bg-warn-bg border border-warn-border text-[10px] font-medium text-warn-text">
+                  Precomputed Static Output
+                </span>
+              )}
               <span className="px-2 py-0.5 rounded bg-elevated border border-subtle text-[11px] text-primary">
                 {workflow.workflowStatus.replace('_', ' ')}
               </span>
-              {workflow.threadId && (
+              {!isDemo && workflow.threadId && (
                 <button
                   type="button"
                   onClick={() => void recoverWorkflowState()}
@@ -677,11 +701,14 @@ export const LiveAgentPanes: React.FC = () => {
                 <ShieldAlert size={16} className="text-warn-text shrink-0" />
                 <div>
                   <h3 className="text-sm font-semibold text-primary">
-                    Human approval required before applying changes
+                    {isDemo
+                      ? 'Simulated human approval (Demo Mode)'
+                      : 'Human approval required before applying changes'}
                   </h3>
                   <p className="text-[11px] text-secondary">
-                    Workflow paused at checkpoint. No ownership transfer, escalation, or external
-                    message has occurred yet.
+                    {isDemo
+                      ? 'Simulated approval gate in local browser state only. Approving or rejecting updates Demo Mode state without calling FastAPI or PostgreSQL.'
+                      : 'Workflow paused at checkpoint. No ownership transfer, escalation, or external message has occurred yet.'}
                   </p>
                 </div>
               </div>
@@ -777,7 +804,7 @@ export const LiveAgentPanes: React.FC = () => {
                 className="px-3 py-1.5 rounded-btn bg-surface hover:bg-hover text-secondary hover:text-primary border border-subtle text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 <XCircle size={13} />
-                <span>Reject</span>
+                <span>{isDemo ? 'Reject (Demo)' : 'Reject'}</span>
               </button>
               <button
                 type="button"
@@ -795,7 +822,13 @@ export const LiveAgentPanes: React.FC = () => {
                 className="px-3.5 py-1.5 rounded-btn bg-btn-primary text-btn-primary-text hover:opacity-90 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 <CheckCircle2 size={13} />
-                <span>{workflow.isResuming ? 'Applying...' : 'Approve & resume'}</span>
+                <span>
+                  {workflow.isResuming
+                    ? 'Applying...'
+                    : isDemo
+                    ? 'Simulate Approve (Demo)'
+                    : 'Approve & resume'}
+                </span>
               </button>
             </div>
           </div>
@@ -813,7 +846,11 @@ export const LiveAgentPanes: React.FC = () => {
         >
           <div className="font-semibold">
             {workflow.workflowStatus === 'rejected'
-              ? 'Recommendations rejected and recorded'
+              ? isDemo
+                ? 'Simulated rejection recorded (Demo Mode · local only)'
+                : 'Recommendations rejected and recorded'
+              : isDemo
+              ? 'Simulated actions applied (Demo Mode · local only)'
               : 'Approved actions applied'}
           </div>
           {workflow.appliedActions.map((act, idx) => (

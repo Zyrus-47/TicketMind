@@ -6,6 +6,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
+import { useDemoWorkflowStore } from '../store/useDemoWorkflowStore';
 import { useLiveStore } from '../store/useLiveStore';
 import { useOpsStore } from '../store/useOpsStore';
 import { THEME_TOKENS } from '../theme/tokens';
@@ -19,37 +20,38 @@ export const SidebarRail: React.FC = () => {
   const selectedLiveTicketId = useLiveStore((s) => s.selectedLiveTicketId);
   const selectLiveTicket = useLiveStore((s) => s.selectLiveTicket);
 
+  const demoCaseIds = useDemoWorkflowStore((s) => s.caseIds);
+  const demoCases = useDemoWorkflowStore((s) => s.cases);
+  const selectedDemoTicketId = useDemoWorkflowStore((s) => s.selectedDemoTicketId);
+  const selectDemoTicket = useDemoWorkflowStore((s) => s.selectDemoTicket);
+
   const collapsed = useOpsStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useOpsStore((s) => s.toggleSidebar);
-  const selectedTicketId = useOpsStore((s) => s.selectedTicketId);
-  const selectTicket = useOpsStore((s) => s.selectTicket);
-  const ticketIds = useOpsStore((s) => s.ticketIds);
-  const tickets = useOpsStore((s) => s.tickets);
   const setInsightsOpen = useOpsStore((s) => s.setInsightsOpen);
   const role = useOpsStore((s) => s.role);
 
-  const activeTicketId = appMode === 'live' ? selectedLiveTicketId : selectedTicketId;
+  const activeTicketId = appMode === 'live' ? selectedLiveTicketId : selectedDemoTicketId;
   const handlePickHome = () => {
     if (appMode === 'live') {
       void selectLiveTicket(null);
     } else {
-      selectTicket(null);
+      selectDemoTicket(null);
     }
   };
   const handlePickTicket = (id: string) => {
     if (appMode === 'live') {
       void selectLiveTicket(id);
     } else {
-      selectTicket(id);
+      selectDemoTicket(id);
     }
   };
   const railTickets =
     appMode === 'live'
       ? liveTickets.slice(0, 8).map((t) => ({ id: t.id, subtitle: t.agency.name }))
-      : ticketIds
-          .map((id) => tickets[id])
+      : demoCaseIds
+          .map((id) => demoCases[id]?.ticket)
           .filter(Boolean)
-          .map((t) => ({ id: t.id, subtitle: t.agency }));
+          .map((t) => ({ id: t.id, subtitle: t.agency.name }));
 
   return (
     <aside

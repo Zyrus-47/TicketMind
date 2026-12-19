@@ -353,7 +353,9 @@ function applySseEvent(event: WorkflowSseEvent, prev: LiveWorkflowState): LiveWo
 function getDefaultAppMode(): AppMode {
   const configured =
     typeof import.meta !== 'undefined' ? import.meta.env?.VITE_DEFAULT_APP_MODE : undefined;
-  return configured === 'demo' ? 'demo' : 'live';
+  // Default to Public Demo Mode unless explicitly configured for local Live AI Mode.
+  // This ensures static public deployments open directly into zero-backend Demo Mode.
+  return configured === 'live' ? 'live' : 'demo';
 }
 
 // Module-scoped AbortControllers (kept outside reactive state to avoid re-renders)

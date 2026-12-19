@@ -1,7 +1,10 @@
 """Idempotent database seeding script with realistic B2B travel agency data.
 
-Run directly from backend/:
+Standard initialization (from backend/):
+    alembic upgrade head
     python -m app.utils.seed
+
+DESTRUCTIVE reset (deletes all existing rows before re-seeding):
     python -m app.utils.seed --reset
 """
 
@@ -2221,11 +2224,19 @@ def get_table_counts(db: Session) -> dict[str, int]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed the TicketMind database.")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Seed the TicketMind database with idempotent sample travel agency data. "
+            "Run 'alembic upgrade head' before seeding a fresh database."
+        )
+    )
     parser.add_argument(
         "--reset",
         action="store_true",
-        help="Clear existing records before inserting fresh seed data.",
+        help=(
+            "DESTRUCTIVE: delete all rows across all tables before inserting fresh seed data. "
+            "Do not use for normal installation or production upgrades."
+        ),
     )
     args = parser.parse_args()
 

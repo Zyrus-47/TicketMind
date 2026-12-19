@@ -32,8 +32,9 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "TicketMind travel agency ticket management API. "
-            "Phase 1 foundation providing PostgreSQL models, seed data, and core read endpoints."
+            "TicketMind AI-powered multi-agent travel agency ticket management API "
+            "with PostgreSQL + Alembic persistence, five specialized agents, LangGraph "
+            "orchestration, Server-Sent Events (SSE) streaming, and human-in-the-loop approvals."
         ),
         lifespan=lifespan,
     )

@@ -196,30 +196,49 @@ export const LiveTicketPicker: React.FC = () => {
         {ticketsError && (
           <div
             data-testid="live-tickets-error"
-            className="p-4 rounded-card bg-danger-bg border border-danger-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-danger-text"
+            className="p-4 sm:p-5 rounded-card bg-surface border border-strong space-y-3 text-xs"
           >
-            <div className="flex items-start gap-2">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-              <div>
-                <div className="font-semibold">Unable to load live tickets</div>
-                <div className="mt-0.5 opacity-90">{ticketsError}</div>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle size={16} className="shrink-0 mt-0.5 text-warn-text" />
+                <div className="space-y-1">
+                  <div className="font-semibold text-primary">
+                    Live AI Mode requires a local FastAPI + PostgreSQL backend
+                  </div>
+                  <div className="text-secondary leading-relaxed">
+                    {ticketsError} Public static deployments intentionally run without a hosted
+                    backend or shared Gemini API key. Clone the repository to execute real
+                    LangGraph + Gemini workflows locally with your own API key, or explore the
+                    precomputed 5-agent Demo Mode right away.
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void loadTickets()}
+                  className="px-3 py-1.5 rounded-btn bg-btn hover:bg-hover-strong border border-subtle text-primary font-medium"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAppMode('demo')}
+                  className="px-3 py-1.5 rounded-btn bg-btn-primary text-btn-primary-text hover:opacity-90 font-medium"
+                >
+                  Switch to Demo Mode
+                </button>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => void loadTickets()}
-                className="px-3 py-1.5 rounded-btn bg-surface border border-danger-border text-primary"
-              >
-                Retry
-              </button>
-              <button
-                type="button"
-                onClick={() => setAppMode('demo')}
-                className="px-3 py-1.5 rounded-btn bg-btn border border-subtle text-primary"
-              >
-                Switch to Demo Mode
-              </button>
+
+            <div className="p-3 rounded-card bg-app border border-subtle font-mono text-[11px] text-secondary space-y-1">
+              <div className="text-[10px] uppercase tracking-wider text-muted font-sans">
+                Local Live AI Quick Start
+              </div>
+              <div>1. Configure PostgreSQL &amp; GEMINI_API_KEY in backend/.env</div>
+              <div>2. cd backend &amp;&amp; alembic upgrade head &amp;&amp; python -m app.utils.seed</div>
+              <div>3. uvicorn app.main:app --reload --port 8000</div>
+              <div>4. Set VITE_DEFAULT_APP_MODE=live in .env and run npm run dev</div>
             </div>
           </div>
         )}

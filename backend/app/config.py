@@ -81,7 +81,12 @@ def get_settings() -> Settings:
         cors_origins=tuple(
             _parse_csv(
                 os.getenv("CORS_ORIGINS"),
-                default=["http://localhost:5173", "http://127.0.0.1:5173"],
+                default=[
+                    "http://localhost:5173",
+                    "http://127.0.0.1:5173",
+                    "http://localhost:4173",
+                    "http://127.0.0.1:4173",
+                ],
             )
         ),
         database_url=database_url,
